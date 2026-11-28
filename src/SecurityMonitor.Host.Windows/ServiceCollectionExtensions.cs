@@ -47,7 +47,7 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<IFailedLoginClassifier, WindowsFailedLoginClassifier>();
         
         if (WindowsServiceHelpers.IsWindowsService())
-            services.AddSingleton<IWebcamCapture, ServiceSessionWebcamCapture>();
+            services.AddSingleton<IWebcamCapture, AgentWebcamCapture>();
         else
             services.AddSingleton<IWebcamCapture, WindowsWebcamCapture>();
 
