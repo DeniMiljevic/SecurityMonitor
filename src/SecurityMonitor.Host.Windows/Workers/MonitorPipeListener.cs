@@ -49,15 +49,12 @@ internal sealed class MonitorPipeListener : BackgroundService
 
     private SecurityIdentifier? ResolveClient()
     {
-        try
-        {
-            return (SecurityIdentifier)new NTAccount(_clientAccount).Translate(typeof(SecurityIdentifier));
-        }
-        catch (Exception ex) when (ex is IdentityNotMappedException or ArgumentException)
-        {
+        SecurityIdentifier? client = WindowsAccounts.TryResolve(_clientAccount);
+
+        if (client is null)
             _logger.LogWarning("Account {Account} does not exist, so the monitor pipe is not opened", _clientAccount);
-            return null;
-        }
+
+        return client;
     }
 
     private async Task<NamedPipeServerStream?> AcceptAsync(SecurityIdentifier client, bool firstInstance, CancellationToken ct)

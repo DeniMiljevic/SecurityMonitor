@@ -49,18 +49,15 @@ internal sealed class ApiTokenIssuer : IHostedService
     private List<SecurityIdentifier> ResolveReaders()
     {
         var readers = new List<SecurityIdentifier>();
-        IEnumerable<string> accounts = _options.DashboardUsers.Prepend(_options.ServiceAccount).Where(account => !string.IsNullOrWhiteSpace(account));
     
-        foreach (string account in accounts)
+        foreach (string account in _options.DashboardUsers.Prepend(_options.ServiceAccount))
         {
-            try
-            {
-                readers.Add((SecurityIdentifier)new NTAccount(account).Translate(typeof(SecurityIdentifier)));
-            }
-            catch (IdentityNotMappedException)
-            {
+            SecurityIdentifier? reader = WindowsAccounts.TryResolve(account);
+
+            if (reader is null)
                 _logger.LogWarning("Account {Account} does not exist, so it cannot read the API token", account);
-            }
+            else
+                readers.Add(reader);
         }
 
         return readers;
