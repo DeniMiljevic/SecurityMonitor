@@ -1,8 +1,9 @@
 ﻿using Microsoft.Extensions.Hosting.WindowsServices;
-using SecurityMonitor.Contracts;
+using SecurityMonitor.Contracts.Monitor;
 using SecurityMonitor.Core.Configuration;
 using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Core.Services;
+using SecurityMonitor.Host.Windows.Agents;
 using SecurityMonitor.Host.Windows.Configuration;
 using SecurityMonitor.Host.Windows.Pipe;
 using SecurityMonitor.Host.Windows.Workers;
@@ -38,11 +39,15 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<IMonitorService, MonitorService>();
         services.AddHostedService<MonitorPipeListener>();
 
+        services.Configure<AgentOptions>(config.GetSection(AgentOptions.SectionName));
+        services.AddSingleton<AgentRegistry>();
+        services.AddHostedService<AgentPipeListener>();
+
         services.AddSingleton<IFailedLoginWatcher, WindowsFailedLoginWatcher>();
         services.AddSingleton<IFailedLoginClassifier, WindowsFailedLoginClassifier>();
         
         if (WindowsServiceHelpers.IsWindowsService())
-            services.AddSingleton<IWebcamCapture, ServiceSessionWebcamCapture>();
+            services.AddSingleton<IWebcamCapture, AgentWebcamCapture>();
         else
             services.AddSingleton<IWebcamCapture, WindowsWebcamCapture>();
 
