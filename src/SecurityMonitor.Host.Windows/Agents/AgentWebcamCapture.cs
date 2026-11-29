@@ -7,18 +7,20 @@ namespace SecurityMonitor.Host.Windows.Agents;
 
 internal sealed class AgentWebcamCapture : IWebcamCapture
 {
-    private static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan DefaultAnswerTimeout = TimeSpan.FromSeconds(15);
     private readonly AgentRegistry _registry;
     private readonly Func<uint?> _consoleSessionId;
+    private readonly TimeSpan _answerTimeout;
     private readonly ILogger<AgentWebcamCapture> _logger;
 
     public AgentWebcamCapture(AgentRegistry registry, ILogger<AgentWebcamCapture> logger)
-        : this(registry, WindowsSessions.ConsoleSessionId, logger) { }
+        : this(registry, WindowsSessions.ConsoleSessionId, DefaultAnswerTimeout, logger) { }
 
-    internal AgentWebcamCapture(AgentRegistry registry, Func<uint?> consoleSessionId, ILogger<AgentWebcamCapture> logger)
+    internal AgentWebcamCapture(AgentRegistry registry, Func<uint?> consoleSessionId, TimeSpan answerTimeout, ILogger<AgentWebcamCapture> logger)
     {
         _registry = registry;
         _consoleSessionId = consoleSessionId;
+        _answerTimeout = answerTimeout;
         _logger = logger;
     }
 
@@ -33,7 +35,7 @@ internal sealed class AgentWebcamCapture : IWebcamCapture
             return CaptureResult.Failed($"No agent is running in session {sessionId}");
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        timeout.CancelAfter(AnswerTimeout);
+        timeout.CancelAfter(_answerTimeout);
 
         try
         {
