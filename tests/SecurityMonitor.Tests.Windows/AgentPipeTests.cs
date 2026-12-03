@@ -5,6 +5,7 @@ using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Host.Windows.Agents;
 using SecurityMonitor.Host.Windows.Workers;
 using SecurityMonitor.Tests.Windows.Fakes;
+using StreamJsonRpc;
 
 namespace SecurityMonitor.Tests.Windows;
 
@@ -12,7 +13,6 @@ public sealed class AgentPipeTests
 {
     private static readonly string CurrentUser = WindowsIdentity.GetCurrent().Name;
     private static readonly uint CurrentSession = (uint)Process.GetCurrentProcess().SessionId;
-
     private readonly string _pipeName = $"SecurityMonitor.Tests.{Guid.NewGuid():N}";
     private readonly AgentRegistry _registry = new();
     private readonly FakeAgentService _agent = new();
@@ -39,6 +39,38 @@ public sealed class AgentPipeTests
 
         Assert.True(photo.Succeeded);
         Assert.Equal(FakeAgentService.SmallJpeg, photo.Jpeg);
+
+        await listener.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task LargestAllowedPhoto_ArrivesOverThePipe()
+    {
+        byte[] jpeg = Jpeg(IAgentService.MaxPhotoBytes);
+        _agent.Photo = AgentPhoto.Captured(jpeg);
+        using AgentPipeListener listener = await StartListenerAsync([CurrentUser]);
+        await using FakeAgentConnection connection = await FakeAgentConnection.ConnectAsync(_pipeName, _agent);
+        await WaitUntilAsync(() => _registry.Find(CurrentSession) is not null);
+
+        AgentPhoto photo = await _registry.Find(CurrentSession)!.CapturePhotoAsync(CancellationToken.None);
+
+        Assert.Equal(jpeg.Length, photo.Jpeg!.Length);
+
+        await listener.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task TooLargeMessage_DisconnectsTheAgent()
+    {
+        _agent.Photo = AgentPhoto.Captured(Jpeg(IAgentService.MaxPhotoBytes * 2));
+        using AgentPipeListener listener = await StartListenerAsync([CurrentUser]);
+        await using FakeAgentConnection connection = await FakeAgentConnection.ConnectAsync(_pipeName, _agent);
+        await WaitUntilAsync(() => _registry.Find(CurrentSession) is not null);
+
+        await Assert.ThrowsAsync<ConnectionLostException>(
+            () => _registry.Find(CurrentSession)!.CapturePhotoAsync(CancellationToken.None));
+
+        await WaitUntilAsync(() => _registry.Find(CurrentSession) is null);
 
         await listener.StopAsync(CancellationToken.None);
     }
@@ -79,5 +111,13 @@ public sealed class AgentPipeTests
 
         while (!condition())
             await Task.Delay(20, timeout.Token);
+    }
+
+    private static byte[] Jpeg(int length)
+    {
+        var jpeg = new byte[length];
+        jpeg[0] = 0xFF;
+        jpeg[1] = 0xD8;
+        return jpeg;
     }
 }
