@@ -41,6 +41,23 @@ public sealed class MonitorPipeTests
     }
 
     [Fact]
+    public async Task TooLargeRequest_DisconnectsTheClient()
+    {
+        using MonitorPipeListener listener = await StartListenerAsync(clientAccount: CurrentUser);
+        // A real API client cannot send this; a malicious one calls the method by name.
+        string tooLarge = new('x', 100 * 1024);
+
+        Exception error = await Assert.ThrowsAnyAsync<Exception>(() => InvokeOverPipeAsync(
+            rpc => rpc.InvokeWithCancellationAsync<MonitorStatus>(nameof(IMonitorService.GetStatusAsync), [tooLarge], CancellationToken.None)));
+
+        // The service hangs up after the headers. The client notices it either while it is still
+        // writing the request (IOException) or while it waits for the answer (ConnectionLostException).
+        Assert.True(error is IOException or ConnectionLostException, $"Unexpected {error.GetType().Name}: {error.Message}");
+
+        await listener.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
     public void Pipe_GrantsAccessOnlyToTheServerAndTheClient()
     {
         SecurityIdentifier server = WindowsIdentity.GetCurrent().User!;
@@ -79,15 +96,17 @@ public sealed class MonitorPipeTests
         return listener;
     }
 
-    private async Task<T> CallOverPipeAsync<T>(Func<IMonitorService, Task<T>> call)
+    private Task<T> CallOverPipeAsync<T>(Func<IMonitorService, Task<T>> call) =>
+        InvokeOverPipeAsync(rpc => call(rpc.Attach<IMonitorService>()));
+
+    private async Task<T> InvokeOverPipeAsync<T>(Func<JsonRpc, Task<T>> invoke)
     {
         await using var pipe = new NamedPipeClientStream(".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         await pipe.ConnectAsync(5000);
 
         using var rpc = new JsonRpc(new HeaderDelimitedMessageHandler(pipe, new SystemTextJsonFormatter()));
-        IMonitorService monitor = rpc.Attach<IMonitorService>();
         rpc.StartListening();
 
-        return await call(monitor);
+        return await invoke(rpc);
     }
 }

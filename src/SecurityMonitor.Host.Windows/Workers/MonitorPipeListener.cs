@@ -3,6 +3,7 @@ using System.Security.Principal;
 using Microsoft.Extensions.Options;
 using SecurityMonitor.Contracts.Monitor;
 using SecurityMonitor.Host.Windows.Configuration;
+using SecurityMonitor.Host.Windows.Pipe;
 using SecurityMonitor.Infrastructure.Windows.Security;
 using StreamJsonRpc;
 
@@ -10,6 +11,8 @@ namespace SecurityMonitor.Host.Windows.Workers;
 
 internal sealed class MonitorPipeListener : BackgroundService
 {
+    private const int MaxMessageBytes = 64 * 1024;
+
     private readonly IMonitorService _service;
     private readonly string _pipeName;
     private readonly string _clientAccount;
@@ -88,7 +91,7 @@ internal sealed class MonitorPipeListener : BackgroundService
         {
             try
             {
-                using var rpc = new JsonRpc(new HeaderDelimitedMessageHandler(pipe, new SystemTextJsonFormatter()));
+                using var rpc = new JsonRpc(new LimitedMessageHandler(pipe, MaxMessageBytes));
                 rpc.AddLocalRpcTarget<IMonitorService>(_service, options: null);
                 rpc.StartListening();
 

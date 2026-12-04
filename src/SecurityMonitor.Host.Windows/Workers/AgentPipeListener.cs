@@ -4,6 +4,7 @@ using Microsoft.Extensions.Options;
 using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Host.Windows.Agents;
 using SecurityMonitor.Host.Windows.Configuration;
+using SecurityMonitor.Host.Windows.Pipe;
 using SecurityMonitor.Infrastructure.Windows.Security;
 using SecurityMonitor.Infrastructure.Windows.Sessions;
 using StreamJsonRpc;
@@ -12,6 +13,8 @@ namespace SecurityMonitor.Host.Windows.Workers;
 
 internal sealed class AgentPipeListener : BackgroundService
 {
+    private const int MaxMessageBytes = IAgentService.MaxPhotoBytes / 3 * 4 + 64 * 1024;
+    
     private readonly AgentRegistry _registry;
     private readonly string _pipeName;
     private readonly IReadOnlyList<string> _users;
@@ -106,7 +109,7 @@ internal sealed class AgentPipeListener : BackgroundService
             {
                 sessionId = WindowsSessions.ClientSessionId(pipe);
 
-                using var rpc = new JsonRpc(new HeaderDelimitedMessageHandler(pipe, new SystemTextJsonFormatter()));
+                using var rpc = new JsonRpc(new LimitedMessageHandler(pipe, MaxMessageBytes));
                 agent = rpc.Attach<IAgentService>();
                 rpc.StartListening();
 
