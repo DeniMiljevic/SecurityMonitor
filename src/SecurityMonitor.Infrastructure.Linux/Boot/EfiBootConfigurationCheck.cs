@@ -15,6 +15,8 @@ public sealed class EfiBootConfigurationCheck : IBootConfigurationCheck
         _runner = runner;
     }
 
+    public string Confirms => "Linux is first and the Windows entry exists";
+
     public async Task<IReadOnlyList<string>> FindProblemsAsync(CancellationToken ct = default)
     {
         CommandResult list = await _runner.RunAsync("efibootmgr", [], ct);

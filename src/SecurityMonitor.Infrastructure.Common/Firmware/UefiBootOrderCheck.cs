@@ -8,6 +8,8 @@ public sealed class UefiBootOrderCheck : IBootConfigurationCheck
 
     public UefiBootOrderCheck(IUefiVariables variables) => _variables = variables;
 
+    public string Confirms => "the first active UEFI boot entry is not Windows Boot Manager";
+
     public Task<IReadOnlyList<string>> FindProblemsAsync(CancellationToken ct = default) =>
         Task.FromResult(FindProblems());
 

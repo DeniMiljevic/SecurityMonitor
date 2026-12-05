@@ -12,6 +12,8 @@ public sealed class FakeBootConfigurationCheck : IBootConfigurationCheck
     public FakeBootConfigurationCheck(Exception error) =>
         _problems = () => throw error;
 
+    public string Confirms { get; init; } = "the fake boot configuration is fine";
+
     public Task<IReadOnlyList<string>> FindProblemsAsync(CancellationToken ct = default) =>
         Task.FromResult(_problems());
 }

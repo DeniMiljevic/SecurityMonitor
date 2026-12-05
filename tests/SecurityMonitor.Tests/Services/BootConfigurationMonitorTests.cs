@@ -17,6 +17,17 @@ public class BootConfigurationMonitorTests
     }
 
     [Fact]
+    public async Task NoProblems_LogsWhatTheCheckConfirmed()
+    {
+        var logger = new FakeLogger<BootConfigurationMonitor>();
+        var check = new FakeBootConfigurationCheck { Confirms = "the boot order is fine" };
+
+        await new BootConfigurationMonitor(check, FakeNotifier.Working(), logger).RunAsync();
+
+        Assert.Equal("Boot configuration OK: the boot order is fine", Assert.Single(logger.Entries).Message);
+    }
+
+    [Fact]
     public async Task Problems_AreSentInOneWarning()
     {
         var notifier = FakeNotifier.Working();
