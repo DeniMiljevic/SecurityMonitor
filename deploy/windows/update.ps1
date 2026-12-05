@@ -33,6 +33,12 @@ function Assert-Success($What) {
     if ($LASTEXITCODE -ne 0) { throw "$What failed (exit code $LASTEXITCODE)." }
 }
 
+# Stop-Service returns when the service reports Stopped, but its process may still be closing
+# and holding its files (the DLLs, the log), so wait until the process is really gone.
+function Wait-ProcessExit($Name) {
+    Get-Process -Name $Name -ErrorAction SilentlyContinue | Wait-Process -Timeout 30
+}
+
 # Work from the repository root, wherever the script was started from.
 Set-Location (Join-Path $PSScriptRoot '..\..')
 
@@ -68,13 +74,19 @@ $updateAgent = $Only -contains 'Agent'
 try {
     Write-Step 'Stopping'
     # The API depends on the monitoring service, so it stops first and starts last.
-    if ($updateHost -or $updateApi) { Stop-Service SecurityMonitorApi }
-    if ($updateHost) { Stop-Service SecurityMonitor }
+    if ($updateHost -or $updateApi) {
+        Stop-Service SecurityMonitorApi
+        Wait-ProcessExit $Programs.Api.Process
+    }
+    if ($updateHost) {
+        Stop-Service SecurityMonitor
+        Wait-ProcessExit $Programs.Host.Process
+    }
     if ($updateAgent) {
         # Without this, the task's repetition starts the agent again within a minute.
         Disable-ScheduledTask -TaskPath $AgentTaskPath -TaskName $AgentTaskName | Out-Null
         Get-Process -Name $Programs.Agent.Process -ErrorAction SilentlyContinue | Stop-Process -Force
-        Wait-Process -Name $Programs.Agent.Process -Timeout 10 -ErrorAction SilentlyContinue
+        Wait-ProcessExit $Programs.Agent.Process
     }
 
     foreach ($name in $Only) {
@@ -100,8 +112,10 @@ $missing = @($Programs.Values |
     Where-Object { -not (Get-Process -Name $_.Process -ErrorAction SilentlyContinue) } |
     ForEach-Object { $_.Process })
 
-$log = Join-Path $env:ProgramData ('SecurityMonitor\Logs\diagnostics-{0:yyyyMMdd}.log' -f (Get-Date))
-Get-Content $log -Tail 12
+# A restart while the log was still open continues in diagnostics-<date>_001.log, which sorts after it.
+$logs = Join-Path $env:ProgramData 'SecurityMonitor\Logs'
+$log = Get-ChildItem $logs -Filter ('diagnostics-{0:yyyyMMdd}*.log' -f (Get-Date)) | Sort-Object Name | Select-Object -Last 1
+if ($log) { Get-Content $log.FullName -Tail 12 }
 
 if ($missing) { throw "Not running: $($missing -join ', ')" }
 Write-Step 'Done. All three programs are running.'

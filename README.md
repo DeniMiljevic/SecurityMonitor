@@ -395,6 +395,8 @@ Requirements: Windows 10 (2004) or 11, .NET 10 runtime, administrator rights, op
    ```powershell
    Get-Content C:\ProgramData\SecurityMonitor\Logs\diagnostics-<yyyyMMdd>.log -Tail 20
    ```
+   If the folder also has `diagnostics-<yyyyMMdd>_001.log`, read that one: when the service starts while the log is still open (for example right after a restart), it continues in a new file for the rest of the day.
+
    It should contain `Watching the Security log`, `API token is ready`, `Monitor pipe SecurityMonitor.Monitor is open for NT SERVICE\SecurityMonitorApi`, `Agent pipe SecurityMonitor.Agent is open for ...`, `Agent connected from session N` and `Incident database is up to date`. Then lock the PC (Win+L), type a wrong PIN, and the Telegram message arrives with the photo. The agent's own log (normal PowerShell) should show `Connected to the monitoring service`:
    ```powershell
    Get-Content "$env:LOCALAPPDATA\SecurityMonitor\Agent\Logs\agent-<yyyyMMdd>.log" -Tail 20
@@ -406,7 +408,7 @@ Requirements: Windows 10 (2004) or 11, .NET 10 runtime, administrator rights, op
 powershell -ExecutionPolicy Bypass -File .\deploy\windows\update.ps1
 ```
 
-It pulls the latest code, runs the tests and publishes into a temporary folder while everything is still running. Only if that all succeeds it stops the programs, copies the new files and starts them again, so the monitoring is off for about a second. If copying fails, the programs are started again anyway. At the end it checks that all three programs run and shows the last lines of the log.
+It pulls the latest code, runs the tests and publishes into a temporary folder while everything is still running. Only if that all succeeds it stops the programs, copies the new files and starts them again, so the monitoring is off for a few seconds. After stopping a program it waits until its process has really exited, because a closing process still holds its files. If copying fails, the programs are started again anyway. At the end it checks that all three programs run and shows the last lines of the newest log.
 
 All three programs are updated by default, because a change in `SecurityMonitor.Contracts` needs both sides of a pipe. To update only some, name them:
 
