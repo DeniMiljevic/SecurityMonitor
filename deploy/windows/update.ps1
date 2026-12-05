@@ -1,0 +1,107 @@
+#Requires -RunAsAdministrator
+<#
+.SYNOPSIS
+    Updates the installed Security Monitor programs from the latest code on GitHub.
+.DESCRIPTION
+    Pulls main, runs the tests and publishes into a temporary folder while everything
+    is still running. Only then it stops, replaces and starts the chosen programs.
+.EXAMPLE
+    .\deploy\windows\update.ps1
+.EXAMPLE
+    .\deploy\windows\update.ps1 -Only Host
+#>
+param(
+    # All three by default: a change in Contracts needs both sides of a pipe.
+    [ValidateSet('Host', 'Api', 'Agent')]
+    [string[]] $Only = @('Host', 'Api', 'Agent')
+)
+
+$ErrorActionPreference = 'Stop'
+
+$Programs = @{
+    Host  = @{ Project = 'src\SecurityMonitor.Host.Windows';  InstallDir = 'C:\Program Files\SecurityMonitor';      Process = 'SecurityMonitor.Host.Windows' }
+    Api   = @{ Project = 'src\SecurityMonitor.Api';           InstallDir = 'C:\Program Files\SecurityMonitorApi';   Process = 'SecurityMonitor.Api' }
+    Agent = @{ Project = 'src\SecurityMonitor.Agent.Windows'; InstallDir = 'C:\Program Files\SecurityMonitorAgent'; Process = 'SecurityMonitor.Agent.Windows' }
+}
+$AgentTaskPath = '\SecurityMonitor\'
+$AgentTaskName = 'SecurityMonitor Agent'
+
+function Write-Step($Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
+
+# git and dotnet do not throw on failure; they only set $LASTEXITCODE.
+function Assert-Success($What) {
+    if ($LASTEXITCODE -ne 0) { throw "$What failed (exit code $LASTEXITCODE)." }
+}
+
+# Work from the repository root, wherever the script was started from.
+Set-Location (Join-Path $PSScriptRoot '..\..')
+
+Write-Step 'Checking the repository'
+$branch = git rev-parse --abbrev-ref HEAD
+Assert-Success 'git'
+if ($branch -ne 'main') { throw "Switch to main first (now on $branch)." }
+if (git status --porcelain) { throw 'Commit or stash your changes first: only committed code is deployed.' }
+
+Write-Step 'Pulling the latest code'
+git pull --ff-only
+Assert-Success 'git pull'
+
+Write-Step 'Running the tests'
+dotnet test SecurityMonitor.slnx -c Release --nologo --verbosity minimal
+Assert-Success 'The tests'
+
+# Publishing takes the longest, so it happens while everything is still running.
+$publishRoot = Join-Path $env:TEMP 'SecurityMonitor.Publish'
+if (Test-Path $publishRoot) { Remove-Item $publishRoot -Recurse -Force }
+
+foreach ($name in $Only) {
+    Write-Step "Publishing $name"
+    dotnet publish $Programs[$name].Project -c Release -r win-x64 --self-contained false -o (Join-Path $publishRoot $name) --nologo --verbosity quiet
+    Assert-Success "Publishing $name"
+}
+
+$updateHost  = $Only -contains 'Host'
+$updateApi   = $Only -contains 'Api'
+$updateAgent = $Only -contains 'Agent'
+
+# From here on programs are stopped, so whatever happens, they must be started again.
+try {
+    Write-Step 'Stopping'
+    # The API depends on the monitoring service, so it stops first and starts last.
+    if ($updateHost -or $updateApi) { Stop-Service SecurityMonitorApi }
+    if ($updateHost) { Stop-Service SecurityMonitor }
+    if ($updateAgent) {
+        # Without this, the task's repetition starts the agent again within a minute.
+        Disable-ScheduledTask -TaskPath $AgentTaskPath -TaskName $AgentTaskName | Out-Null
+        Get-Process -Name $Programs.Agent.Process -ErrorAction SilentlyContinue | Stop-Process -Force
+        Wait-Process -Name $Programs.Agent.Process -Timeout 10 -ErrorAction SilentlyContinue
+    }
+
+    foreach ($name in $Only) {
+        Write-Step "Installing $name to $($Programs[$name].InstallDir)"
+        Copy-Item (Join-Path $publishRoot "$name\*") $Programs[$name].InstallDir -Recurse -Force
+    }
+}
+finally {
+    Write-Step 'Starting'
+    if ($updateHost) { Start-Service SecurityMonitor }
+    if ($updateHost -or $updateApi) { Start-Service SecurityMonitorApi }
+    if ($updateAgent) {
+        Enable-ScheduledTask -TaskPath $AgentTaskPath -TaskName $AgentTaskName | Out-Null
+        Start-ScheduledTask -TaskPath $AgentTaskPath -TaskName $AgentTaskName
+    }
+}
+
+# The agent needs a few seconds to connect to the monitoring service.
+Start-Sleep -Seconds 10
+
+Write-Step 'Checking the programs'
+$missing = @($Programs.Values |
+    Where-Object { -not (Get-Process -Name $_.Process -ErrorAction SilentlyContinue) } |
+    ForEach-Object { $_.Process })
+
+$log = Join-Path $env:ProgramData ('SecurityMonitor\Logs\diagnostics-{0:yyyyMMdd}.log' -f (Get-Date))
+Get-Content $log -Tail 12
+
+if ($missing) { throw "Not running: $($missing -join ', ')" }
+Write-Step 'Done. All three programs are running.'
