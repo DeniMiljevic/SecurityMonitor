@@ -1,4 +1,5 @@
-﻿using SecurityMonitor.Agent.Windows.Pipe;
+﻿using SecurityMonitor.Agent.Windows.Notifications;
+using SecurityMonitor.Agent.Windows.Pipe;
 using SecurityMonitor.Agent.Windows.Workers;
 using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Core.Interfaces;
@@ -14,6 +15,7 @@ internal static class ServiceCollectionExtensions
         services.AddSerilog(serilog => serilog.ReadFrom.Configuration(config));
         services.AddSingleton<IWebcamCapture, WindowsWebcamCapture>();
         services.AddSingleton<IAgentService, AgentService>();
+        services.AddSingleton<IToastNotifier, ToastNotifier>();
         services.AddHostedService<MonitorConnector>();
 
         return services;
