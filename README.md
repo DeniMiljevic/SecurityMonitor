@@ -234,6 +234,8 @@ tests/
 deploy/linux/
   securitymonitor.service                 systemd unit.
   update.sh                               Pull, test, publish and restart the service.
+deploy/windows/
+  update.ps1                              Pull, test, publish and restart the chosen programs.
 ui/pc-guardian/                           Dashboard: React, TypeScript, Vite, Tailwind CSS,
                                           TanStack Query; Vitest tests next to the components.
 .github/workflows/
@@ -397,21 +399,42 @@ Requirements: Windows 10 (2004) or 11, .NET 10 runtime, administrator rights, op
    Get-Content "$env:LOCALAPPDATA\SecurityMonitor\Agent\Logs\agent-<yyyyMMdd>.log" -Tail 20
    ```
 
-**Updating:** stop the API first, because Windows does not stop a service that another running service depends on (error 1051). Disable the agent's task while publishing, otherwise the repetition starts the agent again within a minute and its files are in use:
+**Updating:** run the update script in PowerShell as administrator, from the repository root, on `main` with nothing uncommitted:
 
 ```powershell
-sc.exe stop SecurityMonitorApi
-sc.exe stop SecurityMonitor
+powershell -ExecutionPolicy Bypass -File .\deploy\windows\update.ps1
+```
+
+It pulls the latest code, runs the tests and publishes into a temporary folder while everything is still running. Only if that all succeeds it stops the programs, copies the new files and starts them again, so the monitoring is off for about a second. If copying fails, the programs are started again anyway. At the end it checks that all three programs run and shows the last lines of the log.
+
+All three programs are updated by default, because a change in `SecurityMonitor.Contracts` needs both sides of a pipe. To update only some, name them:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\deploy\windows\update.ps1 -Only Host
+```
+
+`-Only Host` still restarts the API, because it depends on the monitoring service. The agent keeps running and connects again by itself. `-ExecutionPolicy Bypass` allows only this one run of the script and changes no setting.
+
+<details>
+<summary>Updating by hand</summary>
+
+Stop the API first, because Windows does not stop a service that another running service depends on (error 1051). Disable the agent's task while publishing, otherwise the repetition starts the agent again within a minute and its files are in use. While the agent is still running, `Disable-ScheduledTask` shows the task as `Running`; it is disabled all the same.
+
+```powershell
+Stop-Service SecurityMonitorApi
+Stop-Service SecurityMonitor
 Disable-ScheduledTask -TaskPath "\SecurityMonitor\" -TaskName "SecurityMonitor Agent"
 Stop-Process -Name SecurityMonitor.Agent.Windows
 # publish the projects again
 Enable-ScheduledTask -TaskPath "\SecurityMonitor\" -TaskName "SecurityMonitor Agent"
-sc.exe start SecurityMonitor
-sc.exe start SecurityMonitorApi
+Start-Service SecurityMonitor
+Start-Service SecurityMonitorApi
 Start-ScheduledTask -TaskPath "\SecurityMonitor\" -TaskName "SecurityMonitor Agent"
 ```
 
 When only the service is updated, the agent can keep running: it connects again by itself.
+
+</details>
 
 **Reading the data folder:** do not open `C:\ProgramData\SecurityMonitor` in Explorer. Explorer runs without administrator rights, and its *Continue* button permanently gives your account full access to the folder. The service takes that away again at the next start, but until then any program you run could read the evidence. Use PowerShell run as administrator instead.
 
