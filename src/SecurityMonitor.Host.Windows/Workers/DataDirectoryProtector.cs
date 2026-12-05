@@ -37,7 +37,7 @@ public sealed class DataDirectoryProtector : IHostedService
         }
         catch (Exception ex)
         {
-            _logger.LogWarning("Could not limit access to {Directory} to administratos: {Error} Run the app as administrator", directory, ex.Message);
+            _logger.LogWarning("Could not limit access to {Directory} to administrators: {Error} Run the app as administrator", directory, ex.Message);
         }
     }
 

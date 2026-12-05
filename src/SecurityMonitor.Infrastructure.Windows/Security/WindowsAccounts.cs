@@ -18,4 +18,10 @@ public static class WindowsAccounts
             return null;
         }
     }
+
+    public static bool IsAdministrator()
+    {
+        using WindowsIdentity identity = WindowsIdentity.GetCurrent();
+        return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
+    }
 }

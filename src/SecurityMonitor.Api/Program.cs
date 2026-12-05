@@ -12,6 +12,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 builder.Services.AddWindowsService(options => options.ServiceName = "SecurityMonitorApi");
 builder.Services.AddSingleton<ApiToken>();
 builder.Services.AddSingleton<IMonitorService, MonitorClient>();
+builder.Services.AddSingleton<MonitorReachability>();
 
 var app = builder.Build();
 

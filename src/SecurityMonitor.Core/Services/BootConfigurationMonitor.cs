@@ -39,7 +39,7 @@ public sealed class BootConfigurationMonitor
 
         if (problems.Count == 0)
         {
-            _logger.LogInformation("Boot configuration OK: Linux is first and the Windows entry exists");
+            _logger.LogInformation("Boot configuration OK: {Confirmed}", _check.Confirms);
             return;
         }
 

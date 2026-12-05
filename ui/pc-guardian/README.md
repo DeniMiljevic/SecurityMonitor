@@ -1,73 +1,38 @@
-# React + TypeScript + Vite
+# PC Guardian dashboard
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A browser dashboard for the Security Monitor local API: whether the monitoring service is running, how many incidents there are and the newest incidents in your local time.
 
-Currently, two official plugins are available:
+How it works, what it needs and how it keeps the API token out of the browser is described in the main README: [Dashboard (PC Guardian)](../../README.md#dashboard-pc-guardian).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Quick start
 
-## React Compiler
+Both Windows services must be running and your Windows user must be in `Api.DashboardUsers`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```powershell
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Then open http://localhost:5173.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Script                                    | What it does                                           |
+| ----------------------------------------- | ------------------------------------------------------ |
+| `npm run dev`                             | Development server with the API proxy, reloads on save |
+| `npm test`                                | Vitest tests with a fake API                           |
+| `npm run lint`                            | ESLint                                                 |
+| `npm run format` / `npm run format:check` | Prettier: format the code / check that it is formatted |
+| `npm run build`                           | Type check and production build into `dist/`           |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Where things are
+
 ```
+vite.config.ts          Dev server: forwards /api/* to 127.0.0.1:5788 and adds the token
+src/
+  main.tsx              Entry point: React root and the TanStack Query client
+  App.tsx               Page layout
+  api.ts                API client and the response types
+  components/           StatusPanel, IncidentTable; each with its tests next to it
+  test/                 Test setup, a fake API and a render helper with a fresh query client
+```
+
+The response types in `api.ts` follow `SecurityMonitor.Contracts` (`MonitorStatus`, `IncidentSummary`). Change both together.
