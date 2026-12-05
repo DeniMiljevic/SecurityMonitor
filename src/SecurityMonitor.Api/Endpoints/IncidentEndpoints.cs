@@ -1,4 +1,5 @@
-﻿using SecurityMonitor.Contracts.Monitor;
+﻿using SecurityMonitor.Api.Monitor;
+using SecurityMonitor.Contracts.Monitor;
 
 namespace SecurityMonitor.Api.Endpoints;
 
@@ -15,7 +16,7 @@ public static class IncidentEndpoints
 
     private static async Task<IResult> GetIncidentsAsync(
         IMonitorService monitor,
-        ILoggerFactory loggerFactory,
+        MonitorReachability reachability,
         CancellationToken ct,
         int take = DefaultTake)
     {
@@ -24,11 +25,13 @@ public static class IncidentEndpoints
         
         try
         {
-            return Results.Ok(await monitor.GetIncidentsAsync(take, ct));
+            IReadOnlyList<IncidentSummary> incidents = await monitor.GetIncidentsAsync(take, ct);
+            reachability.ReportSuccess();
+            return Results.Ok(incidents);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            loggerFactory.CreateLogger(typeof(IncidentEndpoints)).LogWarning(ex, "The monitoring service could not be reached");
+            reachability.ReportFailure(ex);
             return Results.Problem("The monitoring service could not be reached.", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
     }
