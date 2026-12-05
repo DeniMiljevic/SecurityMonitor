@@ -1,7 +1,9 @@
 ﻿using System.Net.Http.Headers;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using SecurityMonitor.Api.Security;
 using SecurityMonitor.Contracts.Monitor;
 
@@ -20,6 +22,7 @@ internal sealed class FakeApi : IDisposable
         _factory = new WebApplicationFactory<ApiToken>().WithWebHostBuilder(builder =>
         {
             builder.UseSetting("Api:TokenFile", TokenFile);
+            builder.ConfigureLogging(logging => logging.ClearProviders());
             builder.ConfigureTestServices(services => services.AddSingleton<IMonitorService>(Monitor));
         });
     }
