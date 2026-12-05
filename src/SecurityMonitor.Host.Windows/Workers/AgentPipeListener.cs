@@ -87,6 +87,11 @@ internal sealed class AgentPipeListener : BackgroundService
         {
             // The service is stopping.
         }
+        catch (UnauthorizedAccessException) when (firstInstance)
+        {
+            // FirstPipeInstance refuses a name that already exists, and Windows reports that as access denied.
+            _logger.LogError("Agent pipe {Pipe} already exists, so no agent can reach this process. Is the SecurityMonitor service already running?", _pipeName);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(ex, "Agent pipe {Pipe} stopped accepting connections, so the service takes no photos", _pipeName);

@@ -74,6 +74,11 @@ internal sealed class MonitorPipeListener : BackgroundService
         {
             // The service is stopping.
         }
+        catch (UnauthorizedAccessException) when (firstInstance)
+        {
+            // FirstPipeInstance refuses a name that already exists, and Windows reports that as access denied.
+            _logger.LogError("Monitor pipe {Pipe} already exists, so the API cannot reach this process. Is the SecurityMonitor service already running?", _pipeName);
+        }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             _logger.LogError(ex, "Monitor pipe {Pipe} stopped accepting connections, so the API cannot reach the monitoring service", _pipeName);
