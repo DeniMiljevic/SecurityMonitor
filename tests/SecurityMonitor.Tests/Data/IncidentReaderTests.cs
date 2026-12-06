@@ -1,4 +1,5 @@
-﻿using SecurityMonitor.Contracts.Monitor;
+﻿using SecurityMonitor.Contracts.Agent;
+using SecurityMonitor.Contracts.Monitor;
 using SecurityMonitor.Infrastructure.Data.Entities;
 using SecurityMonitor.Infrastructure.Data.Queries;
 using SecurityMonitor.Tests.Fakes;
@@ -53,6 +54,54 @@ public class IncidentReaderTests
         Assert.Equal(3, await new IncidentReader(database).CountAsync(CancellationToken.None));
     }
 
+    [Fact]
+    public async Task GetAwayReportAsync_WithNoIncidentsSince_ReturnsEmpty()
+    {
+        using var database = FakeDatabase.Migrated();
+        await AddIncidentsAsync(database, Older);
+
+        AwayReport report = await new IncidentReader(database).GetAwayReportAsync(Utc(Newer), CancellationToken.None);
+
+        Assert.Equal(AwayReport.Empty, report);
+    }
+
+    [Fact]
+    public async Task GetAwayReportAsync_CountsOnlyIncidentsAfterSince()
+    {
+        using var database = FakeDatabase.Migrated();
+        await AddIncidentsAsync(database, Older, Newer, Newer);
+
+        AwayReport report = await new IncidentReader(database).GetAwayReportAsync(Utc(Older), CancellationToken.None);
+
+        Assert.Equal(2, report.Incidents);
+    }
+
+    [Fact]
+    public async Task GetAwayReportAsync_ReturnsTheLastIncident()
+    {
+        using var database = FakeDatabase.Migrated();
+        await AddIncidentAsync(database, Newer, method: "Password", captured: false);
+        await AddIncidentAsync(database, Older, method: "Pin", captured: false);
+
+        AwayReport report = await new IncidentReader(database).GetAwayReportAsync(Utc(Older.AddHours(-1)), CancellationToken.None);
+
+        Assert.Equal(Utc(Newer), report.LastUtc);
+        Assert.Equal("Password", report.LastMethod);
+    }
+
+    [Fact]
+    public async Task GetAwayReportAsync_CountsTheSavedPhotos()
+    {
+        using var database = FakeDatabase.Migrated();
+        await AddIncidentAsync(database, Newer, method: "Pin", captured: true);
+        await AddIncidentAsync(database, Newer, method: "Pin", captured: false);
+        await AddIncidentAsync(database, Newer, method: "Pin", captured: true);
+
+        AwayReport report = await new IncidentReader(database).GetAwayReportAsync(Utc(Older), CancellationToken.None);
+
+        Assert.Equal(2, report.PhotosSaved);
+    }
+
     private static async Task AddIncidentsAsync(FakeDatabase database, params DateTime[] timestampsUtc)
     {
         await using var db = database.CreateDbContext();
@@ -68,4 +117,22 @@ public class IncidentReaderTests
 
         await db.SaveChangesAsync();
     }
+
+    private static async Task AddIncidentAsync(FakeDatabase database, DateTime timestampUtc, string method, bool captured)
+    {
+        await using var db = database.CreateDbContext();
+
+        db.Incidents.Add(new IncidentEntity
+        {
+            TimestampUtc = timestampUtc,
+            AuthenticationMethod = method,
+            ComputerName = "PC",
+            CaptureSucceeded = captured,
+            EvidenceFolder = @"C:\evidence"
+        });
+
+        await db.SaveChangesAsync();
+    }
+
+    private static DateTimeOffset Utc(DateTime timestamp) => new(timestamp, TimeSpan.Zero);
 }
