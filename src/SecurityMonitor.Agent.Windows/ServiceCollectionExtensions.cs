@@ -16,6 +16,7 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<IWebcamCapture, WindowsWebcamCapture>();
         services.AddSingleton<IAgentService, AgentService>();
         services.AddSingleton<IToastNotifier, ToastNotifier>();
+        services.AddSingleton<MonitorConnection>();
         services.AddHostedService<MonitorConnector>();
 
         return services;

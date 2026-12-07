@@ -1,4 +1,5 @@
 ﻿using System.IO.Pipes;
+using SecurityMonitor.Agent.Windows.Pipe;
 using SecurityMonitor.Contracts.Agent;
 using StreamJsonRpc;
 
@@ -9,12 +10,14 @@ internal sealed class MonitorConnector : BackgroundService
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan AccessDeniedRetryDelay = TimeSpan.FromMinutes(1);
     private readonly IAgentService _agent;
+    private readonly MonitorConnection _connection;
     private readonly string _pipeName;
     private readonly ILogger<MonitorConnector> _logger;
 
-    public MonitorConnector(IAgentService agent, IConfiguration config, ILogger<MonitorConnector> logger)
+    public MonitorConnector(IAgentService agent, MonitorConnection connection, IConfiguration config, ILogger<MonitorConnector> logger)
     {
         _agent = agent;
+        _connection = connection;
         _pipeName = config["Agent:PipeName"] ?? AgentPipe.Name;
         _logger = logger;
     }
@@ -64,9 +67,20 @@ internal sealed class MonitorConnector : BackgroundService
 
         using var rpc = new JsonRpc(new HeaderDelimitedMessageHandler(pipe, new SystemTextJsonFormatter()));
         rpc.AddLocalRpcTarget<IAgentService>(_agent, options: null);
+        IMonitorForAgent monitor = rpc.Attach<IMonitorForAgent>();
         rpc.StartListening();
 
-        await rpc.Completion.WaitAsync(ct);
+        _connection.Set(monitor);
+
+        try
+        {
+            await rpc.Completion.WaitAsync(ct);
+        }
+        finally
+        {
+            _connection.Set(null);
+        }
+
         _logger.LogWarning("The monitoring service closed the connection");
     }
 }
