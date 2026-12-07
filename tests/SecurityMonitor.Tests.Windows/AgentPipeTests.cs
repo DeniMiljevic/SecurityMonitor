@@ -16,6 +16,7 @@ public sealed class AgentPipeTests
     private readonly string _pipeName = $"SecurityMonitor.Tests.{Guid.NewGuid():N}";
     private readonly AgentRegistry _registry = new();
     private readonly FakeAgentService _agent = new();
+    private readonly FakeMonitorForAgent _monitor = new();
 
     [Fact]
     public async Task ConnectedAgent_IsRegisteredForItsSession()
@@ -39,6 +40,21 @@ public sealed class AgentPipeTests
 
         Assert.True(photo.Succeeded);
         Assert.Equal(FakeAgentService.SmallJpeg, photo.Jpeg);
+
+        await listener.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ConnectedAgent_GetsTheAwayReport()
+    {
+        var since = new DateTimeOffset(2026, 12, 6, 17, 30, 0, TimeSpan.Zero);
+        using AgentPipeListener listener = await StartListenerAsync([CurrentUser]);
+        await using FakeAgentConnection connection = await FakeAgentConnection.ConnectAsync(_pipeName, _agent);
+
+        AwayReport report = await connection.Monitor.GetAwayReportAsync(since, CancellationToken.None);
+
+        Assert.Equal(FakeMonitorForAgent.Report, report);
+        Assert.Equal(since, _monitor.LastSince);
 
         await listener.StopAsync(CancellationToken.None);
     }
@@ -99,7 +115,7 @@ public sealed class AgentPipeTests
 
     private async Task<AgentPipeListener> StartListenerAsync(string[] users)
     {
-        var listener = new AgentPipeListener(_registry, _pipeName, users, NullLogger<AgentPipeListener>.Instance);
+        var listener = new AgentPipeListener(_registry, _monitor, _pipeName, users, NullLogger<AgentPipeListener>.Instance);
         await listener.StartAsync(CancellationToken.None);
 
         return listener;
