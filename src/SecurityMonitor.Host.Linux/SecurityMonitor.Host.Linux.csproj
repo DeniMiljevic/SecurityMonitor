@@ -20,4 +20,8 @@
     <ProjectReference Include="..\SecurityMonitor.Infrastructure.Common\SecurityMonitor.Infrastructure.Common.csproj" />
     <ProjectReference Include="..\SecurityMonitor.Infrastructure.Linux\SecurityMonitor.Infrastructure.Linux.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="SecurityMonitor.Tests" />
+  </ItemGroup>
 </Project>

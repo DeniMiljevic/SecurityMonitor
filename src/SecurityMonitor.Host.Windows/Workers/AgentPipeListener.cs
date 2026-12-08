@@ -43,8 +43,6 @@ internal sealed class AgentPipeListener : BackgroundService
             return;
         }
 
-        _logger.LogInformation("Agent pipe {Pipe} is open for {Users}", _pipeName, string.Join(", ", _users));
-
         bool firstInstance = true;
 
         while (!ct.IsCancellationRequested)
@@ -82,6 +80,10 @@ internal sealed class AgentPipeListener : BackgroundService
         try
         {
             pipe = RestrictedPipe.Create(_pipeName, clients, firstInstance);
+
+            if (firstInstance)
+                _logger.LogInformation("Agent pipe {Pipe} is open for {Users}", _pipeName, string.Join(", ", _users));
+
             await pipe.WaitForConnectionAsync(ct);
             return pipe;
         }

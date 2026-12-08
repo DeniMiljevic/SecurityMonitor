@@ -35,8 +35,6 @@ internal sealed class MonitorPipeListener : BackgroundService
         if (client is null)
             return;
 
-        _logger.LogInformation("Monitor pipe {Pipe} is open for {Account}", _pipeName, _clientAccount);
-
         bool firstInstance = true;
 
         while (!ct.IsCancellationRequested)
@@ -67,6 +65,10 @@ internal sealed class MonitorPipeListener : BackgroundService
         try
         {
             pipe = RestrictedPipe.Create(_pipeName, [client], firstInstance);
+
+            if (firstInstance)
+                _logger.LogInformation("Monitor pipe {Pipe} is open for {Account}", _pipeName, _clientAccount);
+
             await pipe.WaitForConnectionAsync(ct);
             return pipe;
         }

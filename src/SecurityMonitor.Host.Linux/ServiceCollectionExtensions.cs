@@ -1,16 +1,27 @@
 ﻿using SecurityMonitor.Core.Configuration;
 using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Core.Services;
+using SecurityMonitor.Infrastructure.Common.Hosting;
 using SecurityMonitor.Infrastructure.Linux.Boot;
 using SecurityMonitor.Infrastructure.Linux.Journal;
 using SecurityMonitor.Infrastructure.Linux.Processes;
 using SecurityMonitor.Infrastructure.Linux.Webcam;
+using Serilog;
 
 namespace SecurityMonitor.Host.Linux;
 
 internal static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddLinuxServices(this IServiceCollection services, IConfiguration config)
+    public static IServiceCollection AddLinuxHost(this IServiceCollection services, IConfiguration config)
+    {
+        services.AddSerilog(serilog => serilog.ReadFrom.Configuration(config));
+        services.AddSecurityMonitorCore(config);
+        services.AddLinuxServices(config);
+
+        return services;
+    }
+
+    private static IServiceCollection AddLinuxServices(this IServiceCollection services, IConfiguration config)
     {
         services.AddSingleton<IFailedLoginWatcher, LinuxFailedLoginWatcher>();
         services.AddSingleton<IFailedLoginClassifier, LinuxFailedLoginClassifier>();

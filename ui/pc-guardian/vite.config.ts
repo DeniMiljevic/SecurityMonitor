@@ -41,5 +41,6 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     unstubGlobals: true,
+    env: { TZ: 'Asia/Kolkata' },
   },
 })

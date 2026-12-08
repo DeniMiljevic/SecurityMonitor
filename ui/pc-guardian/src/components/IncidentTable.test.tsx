@@ -41,6 +41,20 @@ describe('IncidentTable', () => {
     expect(await screen.findByText('-')).toBeInTheDocument()
   })
 
+  it('shows the time in the local time zone', async () => {
+    stubApi({ [incidentsPath]: [incident] })
+    renderWithQueryClient(<IncidentTable />)
+
+    // 20:43:35 UTC is 02:13:35 the next day in the test time zone (UTC+05:30, see vite.config.ts).
+    const local = new Intl.DateTimeFormat(undefined, {
+      dateStyle: 'medium',
+      timeStyle: 'medium',
+      timeZone: 'Asia/Kolkata',
+    }).format(new Date(incident.timestampUtc))
+
+    expect(await screen.findByText(local)).toBeInTheDocument()
+  })
+
   it('says so when there are no incidents yet', async () => {
     stubApi({ [incidentsPath]: [] })
     renderWithQueryClient(<IncidentTable />)

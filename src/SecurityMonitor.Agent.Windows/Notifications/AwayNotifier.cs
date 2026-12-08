@@ -58,7 +58,7 @@ internal sealed class AwayNotifier
             return;
 
         _toast.Show(Title, Describe(report));
-        _logger.LogInformation("Notified the user about {Incidents} incidents", report.Incidents);
+        _logger.LogInformation("Notified the user about incidents: {Incidents}", report.Incidents);
     }
 
     private string Describe(AwayReport report)
