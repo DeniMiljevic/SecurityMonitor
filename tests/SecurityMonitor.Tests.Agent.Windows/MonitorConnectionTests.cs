@@ -1,4 +1,5 @@
 ﻿using SecurityMonitor.Agent.Windows.Pipe;
+using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Tests.Agent.Windows.Fakes;
 
 namespace SecurityMonitor.Tests.Agent.Windows;
@@ -29,5 +30,30 @@ public sealed class MonitorConnectionTests
         connection.Set(null);
 
         Assert.Null(connection.Current);
+    }
+
+    [Fact]
+    public void Set_WithAMonitor_RaisesConnectedWithTheMonitorCurrent()
+    {
+        var connection = new MonitorConnection();
+        var monitor = new FakeMonitorForAgent();
+        IMonitorForAgent? currentWhenRaised = null;
+        connection.Connected += () => currentWhenRaised = connection.Current;
+
+        connection.Set(monitor);
+
+        Assert.Same(monitor, currentWhenRaised);
+    }
+
+    [Fact]
+    public void Set_WithNull_DoesNotRaiseConnected()
+    {
+        var connection = new MonitorConnection();
+        bool raised = false;
+        connection.Connected += () => raised = true;
+
+        connection.Set(null);
+
+        Assert.False(raised);
     }
 }

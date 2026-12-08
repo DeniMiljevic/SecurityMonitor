@@ -1,16 +1,19 @@
 ﻿using Microsoft.Win32;
 using SecurityMonitor.Agent.Windows.Notifications;
+using SecurityMonitor.Agent.Windows.Pipe;
 
 namespace SecurityMonitor.Agent.Windows.Workers;
 
 internal sealed class SessionWatcher : BackgroundService
 {
     private readonly AwayNotifier _notifier;
+    private readonly MonitorConnection _connection;
     private readonly ILogger<SessionWatcher> _logger;
 
-    public SessionWatcher(AwayNotifier notifier, ILogger<SessionWatcher> logger)
+    public SessionWatcher(AwayNotifier notifier, MonitorConnection connection, ILogger<SessionWatcher> logger)
     {
         _notifier = notifier;
+        _connection = connection;
         _logger = logger;
     }
 
@@ -22,7 +25,10 @@ internal sealed class SessionWatcher : BackgroundService
                 _ = NotifyAsync(ct);
         }
 
+        void OnConnected() => _ = NotifyAsync(ct);
+
         SystemEvents.SessionSwitch += OnSessionSwitch;
+        _connection.Connected += OnConnected;
         _logger.LogInformation("Watching for session unlocks");
 
         try
@@ -35,6 +41,7 @@ internal sealed class SessionWatcher : BackgroundService
         }
         finally
         {
+            _connection.Connected -= OnConnected;
             SystemEvents.SessionSwitch -= OnSessionSwitch;
         }
     }

@@ -20,6 +20,7 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<IReportedUntilStore, FileReportedUntilStore>();
         services.AddSingleton<AwayNotifier>();
         services.AddSingleton<MonitorConnection>();
+        services.AddHostedService<SessionWatcher>();
         services.AddHostedService<MonitorConnector>();
         services.AddHostedService<SessionWatcher>();
 
