@@ -7,18 +7,26 @@ namespace SecurityMonitor.Agent.Windows.Workers;
 
 internal sealed class MonitorConnector : BackgroundService
 {
-    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
-    private static readonly TimeSpan AccessDeniedRetryDelay = TimeSpan.FromMinutes(1);
+    private static readonly TimeSpan DefaultRetryDelay = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan DefaultAccessDeniedRetryDelay = TimeSpan.FromMinutes(1);
     private readonly IAgentService _agent;
     private readonly MonitorConnection _connection;
     private readonly string _pipeName;
+    private readonly TimeSpan _retryDelay;
+    private readonly TimeSpan _accessDeniedRetryDelay;
     private readonly ILogger<MonitorConnector> _logger;
 
     public MonitorConnector(IAgentService agent, MonitorConnection connection, IConfiguration config, ILogger<MonitorConnector> logger)
+        : this(agent, connection, config["Agent:PipeName"] ?? AgentPipe.Name, DefaultRetryDelay, DefaultAccessDeniedRetryDelay, logger) { }
+
+    internal MonitorConnector(IAgentService agent, MonitorConnection connection, string pipeName, TimeSpan retryDelay,
+        TimeSpan accessDeniedRetryDelay, ILogger<MonitorConnector> logger)
     {
         _agent = agent;
         _connection = connection;
-        _pipeName = config["Agent:PipeName"] ?? AgentPipe.Name;
+        _pipeName = pipeName;
+        _retryDelay = retryDelay;
+        _accessDeniedRetryDelay = accessDeniedRetryDelay;
         _logger = logger;
     }
 
@@ -26,7 +34,7 @@ internal sealed class MonitorConnector : BackgroundService
     {
         while (!ct.IsCancellationRequested)
         {
-            TimeSpan delay = RetryDelay;
+            TimeSpan delay = _retryDelay;
 
             try
             {
@@ -39,7 +47,7 @@ internal sealed class MonitorConnector : BackgroundService
             catch (UnauthorizedAccessException)
             {
                 _logger.LogError("This account may not connect to the monitoring service. Add it to Agent:Users on this PC");
-                delay = AccessDeniedRetryDelay;
+                delay = _accessDeniedRetryDelay;
             }
             catch (Exception ex)
             {
