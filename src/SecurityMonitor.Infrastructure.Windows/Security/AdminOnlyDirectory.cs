@@ -7,6 +7,18 @@ public static class AdminOnlyDirectory
 {
     public static void Apply(string path)
     {
+        DirectorySecurity security = CreateSecurity();
+
+        var directory = new DirectoryInfo(path);
+        if (directory.Exists)
+            directory.SetAccessControl(security);
+        else
+            directory.Create(security);
+    }
+
+    // Separate from Apply, so a test can check the rules without administrator rights.
+    internal static DirectorySecurity CreateSecurity()
+    {
         var administrators = new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null);
         var system = new SecurityIdentifier(WellKnownSidType.LocalSystemSid, null);
 
@@ -16,11 +28,7 @@ public static class AdminOnlyDirectory
         security.AddAccessRule(FullControl(system));
         security.AddAccessRule(FullControl(administrators));
 
-        var directory = new DirectoryInfo(path);
-        if (directory.Exists)
-            directory.SetAccessControl(security);
-        else
-            directory.Create(security);
+        return security;
     }
 
     private static FileSystemAccessRule FullControl(SecurityIdentifier identity) =>

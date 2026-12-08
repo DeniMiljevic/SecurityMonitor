@@ -8,7 +8,10 @@ public static class RestrictedFile
     private static readonly SecurityIdentifier LocalSystem = new(WellKnownSidType.LocalSystemSid, null);
     private static readonly SecurityIdentifier Administrators = new(WellKnownSidType.BuiltinAdministratorsSid, null);
 
-    public static void Apply(string path, IEnumerable<SecurityIdentifier> readers)
+    public static void Apply(string path, IEnumerable<SecurityIdentifier> readers) =>
+        new FileInfo(path).SetAccessControl(CreateSecurity(readers));
+
+    internal static FileSecurity CreateSecurity(IEnumerable<SecurityIdentifier> readers)
     {
         var security = new FileSecurity();
 
@@ -20,6 +23,6 @@ public static class RestrictedFile
         foreach (SecurityIdentifier reader in readers)
             security.AddAccessRule(new FileSystemAccessRule(reader, FileSystemRights.Read, AccessControlType.Allow));
 
-        new FileInfo(path).SetAccessControl(security);
+        return security;
     }
 }
