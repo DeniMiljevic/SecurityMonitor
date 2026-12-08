@@ -4,6 +4,9 @@ using SecurityMonitor.Contracts.Agent;
 
 namespace SecurityMonitor.Agent.Windows.Notifications;
 
+// After the user unlocks, tells them about the incidents since the last report. The time moves on only
+// after the service answered, so incidents missed because of no connection or an error are told later.
+// The time is saved, so a restarted agent goes on from it.
 internal sealed class AwayNotifier
 {
     public const string Title = "Failed sign-in attempts while you were away";
@@ -12,15 +15,17 @@ internal sealed class AwayNotifier
     private readonly IToastNotifier _toast;
     private readonly TimeProvider _time;
     private readonly ILogger<AwayNotifier> _logger;
+    private readonly IReportedUntilStore _store;
     private DateTimeOffset _reportedUntil;
 
-    public AwayNotifier(MonitorConnection connection, IToastNotifier toast, TimeProvider time, ILogger<AwayNotifier> logger)
+    public AwayNotifier(MonitorConnection connection, IToastNotifier toast, IReportedUntilStore store, TimeProvider time, ILogger<AwayNotifier> logger)
     {
         _connection = connection;
         _toast = toast;
+        _store = store;
         _time = time;
         _logger = logger;
-        _reportedUntil = time.GetUtcNow();
+        _reportedUntil = store.Load() ?? time.GetUtcNow();
     }
 
     public async Task NotifyAsync(CancellationToken ct)
@@ -47,6 +52,7 @@ internal sealed class AwayNotifier
         }
 
         _reportedUntil = now;
+        _store.Save(now);
 
         if (report.Incidents == 0)
             return;

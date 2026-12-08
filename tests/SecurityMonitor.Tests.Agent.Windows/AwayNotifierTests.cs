@@ -15,6 +15,7 @@ public sealed class AwayNotifierTests
     private readonly FakeMonitorForAgent _monitor = new();
     private readonly FakeToastNotifier _toast = new();
     private readonly MonitorConnection _connection = new();
+    private readonly FakeReportedUntilStore _store = new();
 
     public AwayNotifierTests() => _connection.Set(_monitor);
 
@@ -108,5 +109,38 @@ public sealed class AwayNotifierTests
         Assert.Equal([Started, Started], _monitor.Requests);
     }
 
-    private AwayNotifier CreateNotifier() => new(_connection, _toast, _time, NullLogger<AwayNotifier>.Instance);
+    [Fact]
+    public async Task NotifyAsync_WithASavedTime_AsksSinceIt()
+    {
+        _store.Saved = Started.AddDays(-1);
+        AwayNotifier notifier = CreateNotifier();
+
+        await notifier.NotifyAsync(CancellationToken.None);
+
+        Assert.Equal([Started.AddDays(-1)], _monitor.Requests);
+    }
+
+    [Fact]
+    public async Task NotifyAsync_AfterAnAnswer_SavesTheTime()
+    {
+        AwayNotifier notifier = CreateNotifier();
+        _time.UtcNow = Started.AddHours(1);
+
+        await notifier.NotifyAsync(CancellationToken.None);
+
+        Assert.Equal(Started.AddHours(1), _store.Saved);
+    }
+
+    [Fact]
+    public async Task NotifyAsync_WhenTheServiceFails_SavesNothing()
+    {
+        _monitor.Error = new IOException("Pipe is broken");
+        AwayNotifier notifier = CreateNotifier();
+
+        await notifier.NotifyAsync(CancellationToken.None);
+
+        Assert.Null(_store.Saved);
+    }
+
+    private AwayNotifier CreateNotifier() => new(_connection, _toast, _store, _time, NullLogger<AwayNotifier>.Instance);
 }
