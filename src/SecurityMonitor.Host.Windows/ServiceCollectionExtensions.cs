@@ -1,4 +1,5 @@
 ﻿using Microsoft.Extensions.Hosting.WindowsServices;
+using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Contracts.Monitor;
 using SecurityMonitor.Core.Configuration;
 using SecurityMonitor.Core.Interfaces;
@@ -40,6 +41,7 @@ internal static class ServiceCollectionExtensions
         services.AddHostedService<MonitorPipeListener>();
 
         services.Configure<AgentOptions>(config.GetSection(AgentOptions.SectionName));
+        services.AddSingleton<IMonitorForAgent, MonitorForAgent>();
         services.AddSingleton<AgentRegistry>();
         services.AddHostedService<AgentPipeListener>();
 

@@ -100,11 +100,12 @@ flowchart LR
                                                                                       ▲
                                                                      SecurityMonitor.Agent pipe
                                                                      "take a photo" ◀─▶ JPEG
+                                                                     "what happened?" ◀─▶ summary
                                         User session (signed in)                      │
                                                                     ┌────────────────────────────────────┐
                                                                     │ SecurityMonitor.Agent.Windows      │
                                                                     │ your account, standard rights      │
-                                                                    │ webcam only, no window             │
+                                                                    │ webcam, notifications, no window   │
                                                                     └────────────────────────────────────┘
 ```
 
@@ -117,12 +118,26 @@ flowchart LR
 
 The agent exists because a Windows Service runs in Session 0, which has no access to the camera:
 
-- **`SecurityMonitor.Agent.Windows`** is a small program without a window. Task Scheduler starts it when a user signs in, with that user's normal rights. It only takes photos: it does not read the Security log and does not write evidence.
+- **`SecurityMonitor.Agent.Windows`** is a small program without a window. Task Scheduler starts it when a user signs in, with that user's normal rights. It takes the photos and shows a Windows notification about incidents after you come back (see below). It does not read the Security log and does not write evidence.
 - The monitoring service creates the pipe `\\.\pipe\SecurityMonitor.Agent` (again with `FirstPipeInstance`). Its ACL lets only the users in `Agent.Users` connect. The agent connects and stays connected, so the service can ask it for a photo at any moment, also while the PC is locked. If the service restarts, the agent connects again within 5 seconds.
 - When a photo is needed, the service asks only the agent in the session that is on the screen (the console session). Windows reports which session a pipe client comes from, so an agent cannot pretend to be another session.
 - The service does not trust the answer: it waits at most 15 seconds and accepts only a JPEG (it must start with `FF D8`) of at most 5 MB. Otherwise the incident is saved with the reason, for example `No agent is running in session 1` or `The agent did not answer in time`.
 - Both pipes limit the size of a message the monitoring service accepts: 64 KB from the API and about 7 MB from an agent (a 5 MB photo travels as base64). The limit is checked in the headers, before the message is read, so a program that pretends to be the agent cannot fill the service's memory: the service ends that connection instead.
 - The agent's log is in `%LocalAppData%\SecurityMonitor\Agent\Logs\agent-<yyyyMMdd>.log` (kept for 14 days).
+
+After you unlock the PC or sign in, the agent tells you what happened while you were away:
+
+```
+Failed sign-in attempts while you were away
+2 incidents, the last at 19:15 (Pin). 1 photo saved.
+```
+
+- The agent asks over the same pipe, and the monitoring service answers with a summary only: the number of incidents and photos, and the time and method of the last one. No user names, photos or paths, because every account in `Agent.Users` may ask.
+- It reports incidents, so attempts below the threshold are not counted.
+- It asks from the last time it told you. That time moves on only after the service has answered, so when the service cannot be reached (for example during an update), the next unlock reports everything since then.
+- The time is kept in `%LocalAppData%\SecurityMonitor\Agent\agent-state.json` (one timestamp, nothing else), so a restarted agent neither repeats nor skips an incident. On its very first start the agent begins from that moment.
+- The agent also asks as soon as it connects. After a restart of the PC that is when you sign in, so wrong PINs typed on the sign-in screen are reported right away, not only after the next Win+L.
+- Windows shows notifications of a program that is not installed as a package only if its AppUserModelId is registered (installation step 6). Without it nothing appears and there is no error.
 
 | Endpoint | Returns |
 |---|---|
@@ -189,6 +204,7 @@ These are platform limits or known gaps, not hidden bugs:
 
 - **Windows: a photo only while someone is signed in.** The photo comes from the agent, which runs in a user's session. On the lock screen of a signed-in user it works (verified with a USB webcam). Before the first sign-in after a restart, and after signing out, there is no agent, so there is no photo: the service still detects the attempt, saves the evidence and sends the Telegram message, and records `No agent is running in session N`. Windows does not allow a supported way around this session isolation, and the app does not try one.
 - **Windows: if the agent crashes**, Task Scheduler starts it again within about a minute. An attempt in that gap has no photo.
+- **Windows: the notification after unlocking** needs the registry step from the installation. If the monitoring service restarts while the PC is locked, the agent connects again and the notification arrives while the PC is locked; it waits in the notification centre (Win+N). *Do not disturb* hides it like any other notification. The notification's header shows `SecurityMonitor.Agent` instead of the display name.
 - **Windows: wrong PINs have no user name** in the event log. **Biometric failures** usually do not create event 4625.
 - **Windows: camera privacy settings apply** to the agent, like to any other app.
 - **Windows: incidents saved before the database was added** have evidence folders but no row in the database, so the API does not list them.
@@ -215,11 +231,13 @@ src/
   SecurityMonitor.Infrastructure.Linux    Journal follower and parser, EFI BootNext switcher.
   SecurityMonitor.Contracts               What may be asked over the named pipes: Monitor/ (the API
                                           asks the monitoring service) and Agent/ (the monitoring
-                                          service asks the agent for a photo). No dependencies.
+                                          service asks the agent for a photo, the agent
+                                          asks for a summary of incidents). No dependencies.
   SecurityMonitor.Host.Windows            Windows Service (Generic Host, Serilog, boot order check,
                                           API token, named pipe servers, agent registry).
   SecurityMonitor.Agent.Windows           Agent in the user's session: connects to the monitoring
-                                          service and takes a photo when asked.
+                                          service, takes a photo when asked and shows a
+                                          notification about incidents after unlocking.
   SecurityMonitor.Host.Linux              Linux systemd service (Generic Host, Serilog, dual boot).
   SecurityMonitor.Api                     Read-only local API (ASP.NET Core minimal APIs), its own
                                           Windows Service, named pipe client.
@@ -232,6 +250,9 @@ tests/
                                           registry and asking an agent for a photo.
   SecurityMonitor.Tests.Api               The real API in memory (WebApplicationFactory) with a
                                           fake monitoring service.
+  SecurityMonitor.Tests.Agent.Windows     The agent's DI registrations, its notification logic
+                                          with a fake service, clock and notifier, and its
+                                          state file.
 deploy/linux/
   securitymonitor.service                 systemd unit.
   update.sh                               Pull, test, publish and restart the service.
@@ -385,11 +406,15 @@ Requirements: Windows 10 (2004) or 11, .NET 10 runtime, administrator rights, op
    $task.Triggers[0].Repetition = (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)).Repetition
    Set-ScheduledTask -InputObject $task
 
+   New-Item -Path "HKLM:\SOFTWARE\Classes\AppUserModelId\SecurityMonitor.Agent" -Force | Out-Null
+   New-ItemProperty -Path "HKLM:\SOFTWARE\Classes\AppUserModelId\SecurityMonitor.Agent" -Name DisplayName -Value "Security Monitor" -PropertyType ExpandString -Force | Out-Null
+
    Start-ScheduledTask -TaskPath "\SecurityMonitor\" -TaskName "SecurityMonitor Agent"
    ```
    - `S-1-5-32-545` is the built-in *Users* group, so the task starts for whoever signs in, in their own session. `Limited` means without administrator rights. Who may actually connect is decided by `Agent.Users`, not by the task.
    - `ExecutionTimeLimit 0` turns off the default 3-day limit, after which Task Scheduler would stop the agent. `IgnoreNew` prevents a second copy.
    - The repetition (every minute) is what brings the agent back if it crashes or is killed: *restart on failure* only covers a failed start. Because of `IgnoreNew`, a repetition while the agent is running does nothing.
+   - The two registry lines register the agent's AppUserModelId `SecurityMonitor.Agent`. The agent is not a packaged app, and this is how Windows knows in whose name it shows the notification. Without them the notification silently does not appear.
 7. **Dual boot (optional).** Add `"DualBoot": { "Enabled": true }` to `secrets.json`. The log then shows `Boot configuration OK` at startup, or a warning if Windows is first in the UEFI boot order.
 8. **Check.** Read the log from PowerShell run as administrator (see the note below):
    ```powershell
@@ -397,7 +422,7 @@ Requirements: Windows 10 (2004) or 11, .NET 10 runtime, administrator rights, op
    ```
    If the folder also has `diagnostics-<yyyyMMdd>_001.log`, read that one: when the service starts while the log is still open (for example right after a restart), it continues in a new file for the rest of the day.
 
-   It should contain `Watching the Security log`, `API token is ready`, `Monitor pipe SecurityMonitor.Monitor is open for NT SERVICE\SecurityMonitorApi`, `Agent pipe SecurityMonitor.Agent is open for ...`, `Agent connected from session N` and `Incident database is up to date`. Then lock the PC (Win+L), type a wrong PIN, and the Telegram message arrives with the photo. The agent's own log (normal PowerShell) should show `Connected to the monitoring service`:
+   It should contain `Watching the Security log`, `API token is ready`, `Monitor pipe SecurityMonitor.Monitor is open for NT SERVICE\SecurityMonitorApi`, `Agent pipe SecurityMonitor.Agent is open for ...`, `Agent connected from session N` and `Incident database is up to date`. Then lock the PC (Win+L), type a wrong PIN, and the Telegram message arrives with the photo. The agent's own log (normal PowerShell) should show `Connected to the monitoring service` and `Watching for session unlocks`, and after you unlock, a notification about the wrong PIN appears:
    ```powershell
    Get-Content "$env:LOCALAPPDATA\SecurityMonitor\Agent\Logs\agent-<yyyyMMdd>.log" -Tail 20
    ```
@@ -409,6 +434,8 @@ powershell -ExecutionPolicy Bypass -File .\deploy\windows\update.ps1
 ```
 
 It pulls the latest code, runs the tests and publishes into a temporary folder while everything is still running. Only if that all succeeds it stops the programs, copies the new files and starts them again, so the monitoring is off for a few seconds. After stopping a program it waits until its process has really exited, because a closing process still holds its files. If copying fails, the programs are started again anyway. At the end it checks that all three programs run and shows the last lines of the newest log.
+
+Updating from a version without notifications: run the two registry lines from step 6 once.
 
 All three programs are updated by default, because a change in `SecurityMonitor.Contracts` needs both sides of a pipe. To update only some, name them:
 
@@ -446,13 +473,14 @@ When only the service is updated, the agent can keep running: it connects again 
 ```powershell
 Unregister-ScheduledTask -TaskPath "\SecurityMonitor\" -TaskName "SecurityMonitor Agent" -Confirm:$false
 Stop-Process -Name SecurityMonitor.Agent.Windows
+Remove-Item -Path "HKLM:\SOFTWARE\Classes\AppUserModelId\SecurityMonitor.Agent" -Recurse
 sc.exe stop SecurityMonitorApi
 sc.exe stop SecurityMonitor
 sc.exe delete SecurityMonitorApi
 sc.exe delete SecurityMonitor
 ```
 
-Then delete the three folders in `C:\Program Files` and, if you no longer need the evidence, `C:\ProgramData\SecurityMonitor`. The agent's log is in each user's `%LocalAppData%\SecurityMonitor\Agent`. Both services are normal, visible services in `services.msc`, and the agent is a normal task in Task Scheduler under `SecurityMonitor`.
+Then delete the three folders in `C:\Program Files` and, if you no longer need the evidence, `C:\ProgramData\SecurityMonitor`. The agent's log and state file are in each user's `%LocalAppData%\SecurityMonitor\Agent`. Both services are normal, visible services in `services.msc`, and the agent is a normal task in Task Scheduler under `SecurityMonitor`.
 
 **Moving from the earlier sign-in task:** earlier versions ran the whole monitor at sign-in through a task called `SecurityMonitor` in the root of Task Scheduler. Delete it, otherwise two monitors run side by side. As long as it exists, it also blocks the `\SecurityMonitor\` folder for the agent's task (`Register-ScheduledTask` fails with `0x80070003`):
 
@@ -567,33 +595,14 @@ Notes:
 - It does not replace or hook any login screen, does not modify the PAM stack and does not bypass any operating system protection.
 - Photos, logs, the bot token and the chat id stay on the local disk. None of them are committed to git.
 - Only administrators can read them. On Windows the app sets the permissions of `C:\ProgramData\SecurityMonitor` (and of the evidence folder, if it is elsewhere) on every start: only SYSTEM and Administrators, nothing inherited from `C:\ProgramData`, so the bot token and photos are not readable by other users. `secrets.json` and the API token get their own permissions that do not depend on the folder, so a permission added to the folder never reaches them. On Linux the systemd unit sets `UMask=0077`, so everything the service creates is readable only by root.
-- The Windows agent runs with the signed-in user's normal rights, only takes a photo when the monitoring service asks, and only the users in `Agent.Users` can connect it. It has no window, but it is not hidden: it is a normal task in Task Scheduler and a normal process in Task Manager. Camera privacy settings apply to it like to any other app.
+- The Windows agent runs with the signed-in user's normal rights, only takes a photo when the monitoring service asks, and only the users in `Agent.Users` can connect it. For the notification it gets only a summary (counts, and the time and method of the last incident). It has no window, but it is not hidden: it is a normal task in Task Scheduler and a normal process in Task Manager. Camera privacy settings apply to it like to any other app.
 - The local API only reads. It cannot change settings, delete evidence or stop monitoring, it is reachable only from this PC, and it runs under an account that cannot open the data itself. Anyone who can read the API token (administrators and the users in `Api.DashboardUsers`) can list the incidents through it.
 - It is meant for monitoring **your own** computer.
 
 ## Running the tests
 
-Visual Studio: **Test → Run All Tests** (207 tests). On Linux: `dotnet test SecurityMonitor.Linux.slnf` (only the projects that build on Linux). The dashboard: `npm test` in `ui/pc-guardian` (11 tests).
+Visual Studio: **Test → Run All Tests** (231 tests). On Linux: `dotnet test SecurityMonitor.Linux.slnf` (only the projects that build on Linux). The dashboard: `npm test` in `ui/pc-guardian` (11 tests).
 
-They cover the Windows and Linux classifiers, the journal and `efibootmgr` parsers (with real captured output), the UEFI boot entry and boot order decoding, the capture policy, the notification throttle, the dual-boot policy and monitor, the boot switcher (DryRun, missing Windows entry, failed `--bootnext`, failed reboot), the boot order checks on both systems (including an inactive Linux entry that the firmware skips), the failed-login monitor (a camera, storage or notifier failure does not crash it), the incident database (a database failure still keeps the evidence, times stay in UTC, the model matches the latest migration), the Windows host's DI registrations, the local API (token, foreign host, missing token file, `take` limits, monitoring service unreachable, logged once until it is back), the named pipe (a real pipe end to end, its permissions, and refusing a pipe name that someone else took first), the agent (registering and replacing agents per session, a real agent pipe end to end including disconnects, and every way asking for a photo can fail: no session on the screen, no agent, no answer in time, an error, an invalid photo), the message size limit on both pipes (refused in the headers, before the message arrives; the largest allowed photo still gets through) and the dashboard (the API client, the status cards and the incident table, including an unreachable API and an empty list).
+They cover the Windows and Linux classifiers, the journal and `efibootmgr` parsers (with real captured output), the UEFI boot entry and boot order decoding, the capture policy, the notification throttle, the dual-boot policy and monitor, the boot switcher (DryRun, missing Windows entry, failed `--bootnext`, failed reboot), the boot order checks on both systems (including an inactive Linux entry that the firmware skips), the failed-login monitor (a camera, storage or notifier failure does not crash it), the incident database (a database failure still keeps the evidence, times stay in UTC, the model matches the latest migration), the Windows host's DI registrations, the local API (token, foreign host, missing token file, `take` limits, monitoring service unreachable, logged once until it is back), the named pipe (a real pipe end to end, its permissions, and refusing a pipe name that someone else took first), the agent (registering and replacing agents per session, a real agent pipe end to end including disconnects, and every way asking for a photo can fail: no session on the screen, no agent, no answer in time, an error, an invalid photo), the message size limit on both pipes (refused in the headers, before the message arrives; the largest allowed photo still gets through), the agent's notification (the summary since a given time, asked over the pipe; the time moves on only after the service answered and is kept across restarts; no connection or an error does not crash the agent; the text in local time) and the dashboard (the API client, the status cards and the incident table, including an unreachable API and an empty list).
 
 Every push and pull request to `main` is built and tested by GitHub Actions in three jobs: Ubuntu (the Linux solution filter), Windows (the whole solution, including the Windows host) and the dashboard (`npm ci`, formatting, lint, build and tests). The badge at the top shows the result of the latest run.
-
-## Status and roadmap
-
-- [x] Windows: detect failed logins (event 4625), PIN vs password
-- [x] Windows: webcam capture with graceful failure, runs as a Windows Service
-- [x] Evidence storage (JSON + JPEG) and Telegram notifications
-- [x] Linux: detect failed logins on the login and lock screen (journald / PAM)
-- [x] Linux: systemd service that starts before the login screen
-- [x] Dual-boot login gate via UEFI BootNext, verified in a VM
-- [x] Windows webcam capture verified with a real webcam
-- [x] Linux webcam capture (`ffmpeg` / V4L2), unit tested
-- [ ] Linux webcam capture verified with a real webcam
-- [x] Startup check of the UEFI boot order and the Windows entry, with a Telegram warning
-- [x] Update script for Linux and GitHub Actions CI (Linux and Windows)
-- [x] Windows-side check that Windows has not put itself first in the boot order, verified in the VM and read on real hardware
-- [x] GRUB password: Linux starts without it, everything else needs it, verified in the VM
-- [ ] Firmware (BIOS) password and deployment on real hardware
-- [ ] Windows: report failed attempts that happened while the app was not running
-- [x] Restrict evidence, logs and secrets to administrators (Windows) and root (Linux)

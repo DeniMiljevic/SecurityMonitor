@@ -14,18 +14,20 @@ namespace SecurityMonitor.Host.Windows.Workers;
 internal sealed class AgentPipeListener : BackgroundService
 {
     private const int MaxMessageBytes = IAgentService.MaxPhotoBytes / 3 * 4 + 64 * 1024;
-    
+
     private readonly AgentRegistry _registry;
+    private readonly IMonitorForAgent _monitor;
     private readonly string _pipeName;
     private readonly IReadOnlyList<string> _users;
     private readonly ILogger<AgentPipeListener> _logger;
 
-    public AgentPipeListener(AgentRegistry registry, IOptions<AgentOptions> options, ILogger<AgentPipeListener> logger)
-        : this(registry, AgentPipe.Name, options.Value.Users, logger) { }
+    public AgentPipeListener(AgentRegistry registry, IMonitorForAgent monitor, IOptions<AgentOptions> options, ILogger<AgentPipeListener> logger)
+        : this(registry, monitor, AgentPipe.Name, options.Value.Users, logger) { }
 
-    internal AgentPipeListener(AgentRegistry registry, string pipeName, IReadOnlyList<string> users, ILogger<AgentPipeListener> logger)
+    internal AgentPipeListener(AgentRegistry registry, IMonitorForAgent monitor, string pipeName, IReadOnlyList<string> users, ILogger<AgentPipeListener> logger)
     {
         _registry = registry;
+        _monitor = monitor;
         _pipeName = pipeName;
         _users = users;
         _logger = logger;
@@ -115,6 +117,7 @@ internal sealed class AgentPipeListener : BackgroundService
                 sessionId = WindowsSessions.ClientSessionId(pipe);
 
                 using var rpc = new JsonRpc(new LimitedMessageHandler(pipe, MaxMessageBytes));
+                rpc.AddLocalRpcTarget<IMonitorForAgent>(_monitor, options: null);
                 agent = rpc.Attach<IAgentService>();
                 rpc.StartListening();
 
