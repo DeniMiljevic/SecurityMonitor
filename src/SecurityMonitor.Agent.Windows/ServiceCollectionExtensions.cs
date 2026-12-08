@@ -13,11 +13,14 @@ internal static class ServiceCollectionExtensions
     public static IServiceCollection AddAgent(this IServiceCollection services, IConfiguration config)
     {
         services.AddSerilog(serilog => serilog.ReadFrom.Configuration(config));
+        services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IWebcamCapture, WindowsWebcamCapture>();
         services.AddSingleton<IAgentService, AgentService>();
         services.AddSingleton<IToastNotifier, ToastNotifier>();
+        services.AddSingleton<AwayNotifier>();
         services.AddSingleton<MonitorConnection>();
         services.AddHostedService<MonitorConnector>();
+        services.AddHostedService<SessionWatcher>();
 
         return services;
     }
