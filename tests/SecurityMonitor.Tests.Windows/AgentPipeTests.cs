@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
+using System.IO.Pipes;
 using System.Security.Principal;
-using Microsoft.Extensions.Logging.Abstractions;
 using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Host.Windows.Agents;
 using SecurityMonitor.Host.Windows.Workers;
@@ -17,6 +17,7 @@ public sealed class AgentPipeTests
     private readonly AgentRegistry _registry = new();
     private readonly FakeAgentService _agent = new();
     private readonly FakeMonitorForAgent _monitor = new();
+    private readonly FakeLogger<AgentPipeListener> _logger = new();
 
     [Fact]
     public async Task ConnectedAgent_IsRegisteredForItsSession()
@@ -113,9 +114,31 @@ public sealed class AgentPipeTests
         await listener.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
+    [Fact]
+    public async Task OpenedPipe_IsReported()
+    {
+        using AgentPipeListener listener = await StartListenerAsync([CurrentUser]);
+
+        await WaitUntilAsync(() => _logger.Entries.Any(entry => entry.Message.Contains("is open for")));
+
+        await listener.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task TakenPipeName_IsNotReportedAsOpen()
+    {
+        using var squatter = new NamedPipeServerStream(_pipeName, PipeDirection.InOut,
+            NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+
+        using AgentPipeListener listener = await StartListenerAsync([CurrentUser]);
+        await listener.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.DoesNotContain(_logger.Entries, entry => entry.Message.Contains("is open for"));
+    }
+
     private async Task<AgentPipeListener> StartListenerAsync(string[] users)
     {
-        var listener = new AgentPipeListener(_registry, _monitor, _pipeName, users, NullLogger<AgentPipeListener>.Instance);
+        var listener = new AgentPipeListener(_registry, _monitor, _pipeName, users, _logger);
         await listener.StartAsync(CancellationToken.None);
 
         return listener;

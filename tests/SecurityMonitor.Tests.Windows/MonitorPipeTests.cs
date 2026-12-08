@@ -1,6 +1,5 @@
 ﻿using System.IO.Pipes;
 using System.Security.Principal;
-using Microsoft.Extensions.Logging.Abstractions;
 using SecurityMonitor.Contracts.Monitor;
 using SecurityMonitor.Host.Windows.Workers;
 using SecurityMonitor.Infrastructure.Windows.Security;
@@ -17,8 +16,8 @@ public sealed class MonitorPipeTests
         new(1, new DateTimeOffset(2026, 10, 10, 20, 0, 0, TimeSpan.Zero), "Pin", "user", "PC", 3, false, "No camera found")
     ];
     private static readonly string CurrentUser = WindowsIdentity.GetCurrent().Name;
-
     private readonly string _pipeName = $"SecurityMonitor.Tests.{Guid.NewGuid():N}";
+    private readonly FakeLogger<MonitorPipeListener> _logger = new();
 
     [Fact]
     public async Task AllowedAccount_GetsTheStatus()
@@ -88,9 +87,31 @@ public sealed class MonitorPipeTests
         await listener.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
     }
 
+    [Fact]
+    public async Task OpenedPipe_IsReported()
+    {
+        using MonitorPipeListener listener = await StartListenerAsync(clientAccount: CurrentUser);
+
+        await WaitUntilAsync(() => _logger.Entries.Any(entry => entry.Message.Contains("is open for")));
+
+        await listener.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task TakenPipeName_IsNotReportedAsOpen()
+    {
+        using var squatter = new NamedPipeServerStream(_pipeName, PipeDirection.InOut,
+            NamedPipeServerStream.MaxAllowedServerInstances, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+
+        using MonitorPipeListener listener = await StartListenerAsync(clientAccount: CurrentUser);
+        await listener.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.DoesNotContain(_logger.Entries, entry => entry.Message.Contains("is open for"));
+    }
+
     private async Task<MonitorPipeListener> StartListenerAsync(string clientAccount)
     {
-        var listener = new MonitorPipeListener(new FakeMonitorService(Status, Incidents), _pipeName, clientAccount, NullLogger<MonitorPipeListener>.Instance);
+        var listener = new MonitorPipeListener(new FakeMonitorService(Status, Incidents), _pipeName, clientAccount, _logger);
         await listener.StartAsync(CancellationToken.None);
 
         return listener;
@@ -108,5 +129,13 @@ public sealed class MonitorPipeTests
         rpc.StartListening();
 
         return await invoke(rpc);
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+
+        while (!condition())
+            await Task.Delay(20, timeout.Token);
     }
 }
