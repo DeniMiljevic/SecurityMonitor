@@ -2240,11 +2240,13 @@ name = "pc-guardian"
 version = "0.1.0"
 dependencies = [
  "log",
+ "reqwest",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-log",
+ "tokio",
 ]
 
 [[package]]

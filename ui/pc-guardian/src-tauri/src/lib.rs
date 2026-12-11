@@ -1,6 +1,11 @@
-use tauri::menu::{Menu, MenuItem};
-use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, WindowEvent};
+mod api;
+mod tray;
+
+use std::time::Duration;
+
+use tauri::{AppHandle, WindowEvent};
+
+const STATUS_INTERVAL: Duration = Duration::from_secs(10);
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -14,7 +19,8 @@ pub fn run() {
                 )?;
             }
 
-            create_tray(app.handle())?;
+            tray::create(app.handle())?;
+            tauri::async_runtime::spawn(watch_status(app.handle().clone()));
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -24,47 +30,22 @@ pub fn run() {
             }
         })
         .run(tauri::generate_context!())
-        .expect("error while building tauri application");
+        .expect("error while running tauri application");
 }
 
-fn create_tray(app: &AppHandle) -> tauri::Result<()> {
-    let open = MenuItem::with_id(app, "open", "Open PC Guardian", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit])?;
+async fn watch_status(app: AppHandle) {
+    let client = api::client();
+    let mut shown: Option<api::Health> = None;
 
-    TrayIconBuilder::with_id("main")
-        .icon(
-            app.default_window_icon()
-                .cloned()
-                .expect("the app has an icon"),
-        )
-        .tooltip("PC Guardian")
-        .menu(&menu)
-        .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id.as_ref() {
-            "open" => show_main_window(app),
-            "quit" => app.exit(0),
-            _ => {}
-        })
-        .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                show_main_window(tray.app_handle());
-            }
-        })
-        .build(app)?;
+    loop {
+        let health = api::check_health(&client).await;
 
-    Ok(())
-}
+        if shown.as_ref() != Some(&health) {
+            log::info!("Monitoring status: {}", health.describe());
+            tray::show_health(&app, &health);
+            shown = Some(health);
+        }
 
-fn show_main_window(app: &AppHandle) {
-    if let Some(window) = app.get_webview_window("main") {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
+        tokio::time::sleep(STATUS_INTERVAL).await;
     }
 }
