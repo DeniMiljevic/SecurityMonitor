@@ -1,19 +1,21 @@
 //! Talks to the local SecurityMonitor API. The token is read from its file for every request and
 //! never leaves this module, so it never reaches the JavaScript in the window.
-
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
+use serde_json::Value;
 
 const API_URL: &str = "http://127.0.0.1:5788";
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Deserialize)]
 pub struct ApiStatus {
-    pub monitor: Option<serde_json::Value>,
+    pub monitor: Option<Value>,
 }
 
+/// What the dot in the tray shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Health {
     Running,
@@ -44,7 +46,7 @@ pub fn client() -> reqwest::Client {
 }
 
 pub async fn check_health(client: &reqwest::Client) -> Health {
-    match get_status(client).await {
+    match get_json::<ApiStatus>(client, "/api/status").await {
         Ok(status) => health_of(&status),
         Err(reason) => Health::ApiUnreachable(reason),
     }
@@ -57,11 +59,31 @@ pub fn health_of(status: &ApiStatus) -> Health {
     }
 }
 
-async fn get_status(client: &reqwest::Client) -> Result<ApiStatus, String> {
-    let token = read_token(&token_file())?;
+#[tauri::command]
+pub async fn get_status(client: tauri::State<'_, reqwest::Client>) -> Result<Value, String> {
+    get_json(&client, "/api/status").await
+}
 
+#[tauri::command]
+pub async fn get_incidents(
+    client: tauri::State<'_, reqwest::Client>,
+    take: u32,
+) -> Result<Value, String> {
+    get_json(&client, &format!("/api/incidents?take={take}")).await
+}
+
+async fn get_json<T: DeserializeOwned>(client: &reqwest::Client, path: &str) -> Result<T, String> {
+    let token = read_token(&token_file())?;
+    send(client, &format!("{API_URL}{path}"), &token).await
+}
+
+async fn send<T: DeserializeOwned>(
+    client: &reqwest::Client,
+    url: &str,
+    token: &str,
+) -> Result<T, String> {
     let response = client
-        .get(format!("{API_URL}/api/status"))
+        .get(url)
         .bearer_auth(token)
         .send()
         .await
@@ -72,7 +94,7 @@ async fn get_status(client: &reqwest::Client) -> Result<ApiStatus, String> {
     }
 
     response
-        .json::<ApiStatus>()
+        .json::<T>()
         .await
         .map_err(|_| "unexpected answer".to_string())
 }
@@ -103,7 +125,42 @@ pub fn read_token(path: &Path) -> Result<String, String> {
 
 #[cfg(test)]
 mod tests {
+    use std::io::{Read, Write};
+    use std::net::TcpListener;
+    use std::thread::JoinHandle;
+
+    use serde_json::json;
+    use tauri::async_runtime::block_on;
+
     use super::*;
+
+    fn fake_api(status: &str, body: &str) -> (String, JoinHandle<String>) {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let url = format!("http://{}/api/status", listener.local_addr().unwrap());
+        let response = format!(
+            "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            body.len()
+        );
+
+        let server = std::thread::spawn(move || {
+            let (mut stream, _) = listener.accept().unwrap();
+            let mut request = Vec::new();
+            let mut buffer = [0; 1024];
+
+            while !request.ends_with(b"\r\n\r\n") {
+                let read = stream.read(&mut buffer).unwrap();
+                if read == 0 {
+                    break;
+                }
+                request.extend_from_slice(&buffer[..read]);
+            }
+
+            stream.write_all(response.as_bytes()).unwrap();
+            String::from_utf8(request).unwrap()
+        });
+
+        (url, server)
+    }
 
     fn temp_file(name: &str, content: &str) -> PathBuf {
         let path =
@@ -152,5 +209,46 @@ mod tests {
         let status: ApiStatus = serde_json::from_str(json).unwrap();
 
         assert_eq!(health_of(&status), Health::MonitorUnreachable);
+    }
+
+    #[test]
+    fn send_passes_the_token_and_returns_the_answer() {
+        let (url, server) = fake_api("200 OK", r#"{"answer":42}"#);
+
+        let answer = block_on(send::<Value>(&client(), &url, "ABC123"));
+
+        assert_eq!(answer, Ok(json!({ "answer": 42 })));
+        let request = server.join().unwrap().to_lowercase();
+        assert!(request.contains("authorization: bearer abc123"));
+    }
+
+    #[test]
+    fn send_with_a_rejected_request_fails_with_the_status() {
+        let (url, _server) = fake_api("401 Unauthorized", "");
+
+        let answer = block_on(send::<Value>(&client(), &url, "WRONG"));
+
+        assert_eq!(answer, Err("status 401".to_string()));
+    }
+
+    #[test]
+    fn send_with_an_answer_that_is_not_json_fails() {
+        let (url, _server) = fake_api("200 OK", "<html></html>");
+
+        let answer = block_on(send::<Value>(&client(), &url, "ABC123"));
+
+        assert_eq!(answer, Err("unexpected answer".to_string()));
+    }
+
+    #[test]
+    fn send_without_a_server_fails_with_no_answer() {
+        let url = {
+            let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+            format!("http://{}/api/status", listener.local_addr().unwrap())
+        };
+
+        let answer = block_on(send::<Value>(&client(), &url, "ABC123"));
+
+        assert_eq!(answer, Err("no answer".to_string()));
     }
 }

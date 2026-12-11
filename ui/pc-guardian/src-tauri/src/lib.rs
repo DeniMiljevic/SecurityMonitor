@@ -3,7 +3,7 @@ mod tray;
 
 use std::time::Duration;
 
-use tauri::{AppHandle, WindowEvent};
+use tauri::{AppHandle, Manager, WindowEvent};
 
 const STATUS_INTERVAL: Duration = Duration::from_secs(10);
 
@@ -19,10 +19,15 @@ pub fn run() {
                 )?;
             }
 
+            app.manage(api::client());
             tray::create(app.handle())?;
             tauri::async_runtime::spawn(watch_status(app.handle().clone()));
             Ok(())
         })
+        .invoke_handler(tauri::generate_handler![
+            api::get_status,
+            api::get_incidents
+        ])
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
@@ -34,7 +39,7 @@ pub fn run() {
 }
 
 async fn watch_status(app: AppHandle) {
-    let client = api::client();
+    let client = app.state::<reqwest::Client>().inner().clone();
     let mut shown: Option<api::Health> = None;
 
     loop {
