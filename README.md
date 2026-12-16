@@ -165,6 +165,7 @@ tray dot ──every 10 s──▶ green while monitoring runs, red when the API
 
 - **The window never sees the token.** The page calls Rust commands (`get_status`, `get_incidents`) instead of reaching the API itself; the Rust side reads the token file and adds the `Authorization` header. A [content security policy](https://developer.mozilla.org/docs/Web/HTTP/CSP) also limits the page to its own scripts and styles and the Tauri bridge.
 - **Tray icon:** a left click (or *Open PC Guardian*) shows the window; closing the window hides it to the tray; only *Quit* exits. The dot turns red within 10 seconds when the API or the monitoring service stops, and green again when it returns.
+- **Start with Windows:** the tray menu has a *Start with Windows* toggle. When it is on, Windows starts the app at login through a registry *Run* entry (which you can also see and turn off under Task Manager → Startup). It then starts hidden in the tray, so only the status dot appears, not a window. It is turned on the first time the app runs and stays off once you turn it off.
 
 Building needs the [Rust toolchain](https://rustup.rs) (`stable-x86_64-pc-windows-msvc`) and the Visual Studio **Desktop development with C++** workload (the MSVC linker and the Windows SDK). WebView2 is part of Windows 10 and 11. Both services must be running and your Windows user must be in `Api.DashboardUsers`, so the app can read the token.
 
@@ -174,6 +175,8 @@ npm ci
 npm run tauri dev      # run the desktop app with live reload
 npm run tauri build    # build the app and an installer into src-tauri\target\release\bundle
 ```
+
+`npm run tauri build` writes an installer (`PC Guardian_<version>_x64-setup.exe` and an `.msi`) to `src-tauri\target\release\bundle`. Run it to install the app with a Start Menu entry and an uninstaller under *Add or remove programs*. The desktop app is only the dashboard; the monitoring service and agent are installed separately (see [Installation: Windows](#installation-windows)).
 
 ### Browser
 
