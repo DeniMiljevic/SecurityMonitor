@@ -4,12 +4,18 @@ mod tray;
 use std::time::Duration;
 
 use tauri::{AppHandle, Manager, WindowEvent};
+use tauri_plugin_autostart::{MacosLauncher, ManagerExt};
 
 const STATUS_INTERVAL: Duration = Duration::from_secs(10);
+const MINIMIZED_FLAG: &str = "--minimized";
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_autostart::init(
+            MacosLauncher::LaunchAgent,
+            Some(vec![MINIMIZED_FLAG]),
+        ))
         .setup(|app| {
             if cfg!(debug_assertions) {
                 app.handle().plugin(
@@ -20,9 +26,16 @@ pub fn run() {
                 )?;
             }
 
+            enable_autostart_on_first_run(app.handle());
+
             app.manage(api::client());
             tray::create(app.handle())?;
             tauri::async_runtime::spawn(watch_status(app.handle().clone()));
+
+            if !launched_minimized(std::env::args()) {
+                tray::show_main_window(app.handle());
+            }
+
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -39,6 +52,28 @@ pub fn run() {
         .expect("error while running tauri application");
 }
 
+fn launched_minimized(args: impl Iterator<Item = String>) -> bool {
+    args.skip(1).any(|arg| arg == MINIMIZED_FLAG)
+}
+
+fn enable_autostart_on_first_run(app: &AppHandle) {
+    let Ok(data_dir) = app.path().app_local_data_dir() else {
+        return;
+    };
+    let marker = data_dir.join("autostart-set");
+    if marker.exists() {
+        return;
+    }
+
+    if let Err(error) = app.autolaunch().enable() {
+        log::warn!("Could not turn on start with Windows: {error}");
+        return;
+    }
+
+    let _ = std::fs::create_dir_all(&data_dir);
+    let _ = std::fs::write(&marker, "");
+}
+
 async fn watch_status(app: AppHandle) {
     let client = app.state::<reqwest::Client>().inner().clone();
     let mut shown: Option<api::Health> = None;
@@ -53,5 +88,26 @@ async fn watch_status(app: AppHandle) {
         }
 
         tokio::time::sleep(STATUS_INTERVAL).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn args(extra: &[&str]) -> impl Iterator<Item = String> {
+        let mut all = vec!["pc-guardian.exe".to_string()];
+        all.extend(extra.iter().map(|a| a.to_string()));
+        all.into_iter()
+    }
+
+    #[test]
+    fn launched_minimized_with_the_flag_is_true() {
+        assert!(launched_minimized(args(&["--minimized"])));
+    }
+
+    #[test]
+    fn launched_minimized_without_the_flag_is_false() {
+        assert!(!launched_minimized(args(&[])));
     }
 }
