@@ -13,7 +13,12 @@ beforeEach(() => {
 
 describe('getStatus in the desktop app', () => {
   it('asks the Rust side instead of fetching', async () => {
-    invokeMock.mockResolvedValue({ service: 'SecurityMonitor.Api', version: '1.0.0.0', monitor: null })
+    invokeMock.mockResolvedValue({
+      service: 'SecurityMonitor.Api',
+      version: '1.0.0.0',
+      startedAtUtc: '2026-11-26T08:00:00+00:00',
+      monitor: null,
+    })
 
     const status = await getStatus()
 

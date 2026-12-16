@@ -4,6 +4,7 @@ using SecurityMonitor.Contracts.Monitor;
 using SecurityMonitor.Host.Windows.Workers;
 using SecurityMonitor.Infrastructure.Windows.Security;
 using SecurityMonitor.Tests.Windows.Fakes;
+using SecurityMonitor.Tests.Windows.Support;
 using StreamJsonRpc;
 
 namespace SecurityMonitor.Tests.Windows;
@@ -125,7 +126,7 @@ public sealed class MonitorPipeTests
         await using var pipe = new NamedPipeClientStream(".", _pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         await pipe.ConnectAsync(5000);
 
-        using var rpc = new JsonRpc(new HeaderDelimitedMessageHandler(pipe, new SystemTextJsonFormatter()));
+        using var rpc = ClientRpc.Create(pipe);
         rpc.StartListening();
 
         return await invoke(rpc);

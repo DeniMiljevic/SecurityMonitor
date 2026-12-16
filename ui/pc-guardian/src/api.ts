@@ -1,48 +1,67 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
+import { z } from 'zod'
 
-export type MonitorStatus = {
-  version: string
-  startedAtUtc: string
-  incidentCount: number
-}
+const monitorStatusSchema = z.object({
+  version: z.string(),
+  startedAtUtc: z.string(),
+  incidentCount: z.number(),
+})
 
-export type ApiStatus = {
-  service: string
-  version: string
-  startedAtUtc: string
-  monitor: MonitorStatus | null
-}
+const apiStatusSchema = z.object({
+  service: z.string(),
+  version: z.string(),
+  startedAtUtc: z.string(),
+  monitor: monitorStatusSchema.nullable(),
+})
 
-export type IncidentSummary = {
-  id: number
-  timestampUtc: string
-  authenticationMethod: string
-  userName: string | null
-  computerName: string
-  attemptsInWindow: number
-  captureSucceeded: boolean
-  captureFailureReason: string | null
-}
+const incidentSummarySchema = z.object({
+  id: z.number(),
+  timestampUtc: z.string(),
+  authenticationMethod: z.string(),
+  userName: z.string().nullable(),
+  computerName: z.string(),
+  attemptsInWindow: z.number(),
+  captureSucceeded: z.boolean(),
+  captureFailureReason: z.string().nullable(),
+})
 
-async function getJson<T>(path: string): Promise<T> {
+const incidentsSchema = z.array(incidentSummarySchema)
+
+export type MonitorStatus = z.infer<typeof monitorStatusSchema>
+export type ApiStatus = z.infer<typeof apiStatusSchema>
+export type IncidentSummary = z.infer<typeof incidentSummarySchema>
+
+async function fetchJson(path: string): Promise<unknown> {
   const response = await fetch(path)
 
   if (!response.ok) throw new Error(`${path} returned ${response.status}`)
 
-  return (await response.json()) as T
+  return response.json()
 }
 
-async function invokeCommand<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+async function invokeCommand(command: string, args?: Record<string, unknown>): Promise<unknown> {
   try {
-    return await invoke<T>(command, args)
+    return await invoke(command, args)
   } catch (reason) {
     throw new Error(String(reason), { cause: reason })
   }
 }
 
-export const getStatus = () => (isTauri() ? invokeCommand<ApiStatus>('get_status') : getJson<ApiStatus>('/api/status'))
+async function load<T>(
+  schema: z.ZodType<T>,
+  command: string,
+  path: string,
+  args?: Record<string, unknown>,
+): Promise<T> {
+  const raw = isTauri() ? await invokeCommand(command, args) : await fetchJson(path)
+
+  const result = schema.safeParse(raw)
+  if (!result.success) throw new Error('the API returned an unexpected response')
+
+  return result.data
+}
+
+export const getStatus = () => load(apiStatusSchema, 'get_status', '/api/status')
 
 export const getIncidents = (take = 50) =>
-  isTauri()
-    ? invokeCommand<IncidentSummary[]>('get_incidents', { take })
-    : getJson<IncidentSummary[]>(`/api/incidents?take=${take}`)
+  load(incidentsSchema, 'get_incidents', `/api/incidents?take=${take}`, { take })
