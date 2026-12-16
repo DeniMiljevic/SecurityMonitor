@@ -1,5 +1,6 @@
 ﻿using System.IO.Pipes;
 using SecurityMonitor.Contracts.Agent;
+using SecurityMonitor.Tests.Windows.Support;
 using StreamJsonRpc;
 
 namespace SecurityMonitor.Tests.Windows.Fakes;
@@ -23,7 +24,7 @@ internal sealed class FakeAgentConnection : IAsyncDisposable
         var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
         await pipe.ConnectAsync(5000);
 
-        var rpc = new JsonRpc(new HeaderDelimitedMessageHandler(pipe, new SystemTextJsonFormatter()));
+        var rpc = ClientRpc.Create(pipe);
         rpc.AddLocalRpcTarget<IAgentService>(agent, options: null);
         IMonitorForAgent monitor = rpc.Attach<IMonitorForAgent>();
         rpc.StartListening();
