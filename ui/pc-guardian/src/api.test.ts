@@ -4,7 +4,14 @@ import { stubApi } from './test/fakeApi'
 
 describe('getStatus', () => {
   it('returns the status from the API', async () => {
-    stubApi({ '/api/status': { service: 'SecurityMonitor.Api', version: '1.0.0.0', monitor: null } })
+    stubApi({
+      '/api/status': {
+        service: 'SecurityMonitor.Api',
+        version: '1.0.0.0',
+        startedAtUtc: '2026-11-26T08:00:00+00:00',
+        monitor: null,
+      },
+    })
 
     const status = await getStatus()
 
@@ -16,6 +23,12 @@ describe('getStatus', () => {
     stubApi({ '/api/status': 401 })
 
     await expect(getStatus()).rejects.toThrow('/api/status returned 401')
+  })
+
+  it('fails when the API returns an unexpected shape', async () => {
+    stubApi({ '/api/status': { service: 'SecurityMonitor.Api' } })
+
+    await expect(getStatus()).rejects.toThrow('the API returned an unexpected response')
   })
 })
 
