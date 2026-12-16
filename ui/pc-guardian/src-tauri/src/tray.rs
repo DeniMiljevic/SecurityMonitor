@@ -1,9 +1,10 @@
 //! The tray icon: opens the window, quits the app and shows a green or red dot for the monitoring status.
 
 use tauri::image::Image;
-use tauri::menu::{Menu, MenuItem};
+use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Manager, Wry};
+use tauri_plugin_autostart::ManagerExt;
 
 use crate::api::Health;
 
@@ -13,16 +14,34 @@ const RED: [u8; 3] = [239, 68, 68];
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open PC Guardian", true, None::<&str>)?;
+    let autostart = CheckMenuItem::with_id(
+        app,
+        "autostart",
+        "Start with Windows",
+        true,
+        app.autolaunch().is_enabled().unwrap_or(false),
+        None::<&str>,
+    )?;
     let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-    let menu = Menu::with_items(app, &[&open, &quit])?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &open,
+            &autostart,
+            &PredefinedMenuItem::separator(app)?,
+            &quit,
+        ],
+    )?;
 
+    let autostart_item = autostart.clone();
     TrayIconBuilder::with_id(TRAY_ID)
         .icon(app_icon(app))
         .tooltip("PC Guardian")
         .menu(&menu)
         .show_menu_on_left_click(false)
-        .on_menu_event(|app, event| match event.id.as_ref() {
+        .on_menu_event(move |app, event| match event.id.as_ref() {
             "open" => show_main_window(app),
+            "autostart" => toggle_autostart(app, &autostart_item),
             "quit" => app.exit(0),
             _ => {}
         })
@@ -49,6 +68,25 @@ pub fn show_health(app: &AppHandle, health: &Health) {
     let color = if health.is_running() { GREEN } else { RED };
     let _ = tray.set_icon(Some(with_dot(&app_icon(app), color)));
     let _ = tray.set_tooltip(Some(format!("PC Guardian: {}", health.describe())));
+}
+
+fn toggle_autostart(app: &AppHandle, item: &CheckMenuItem<Wry>) {
+    let autostart = app.autolaunch();
+    let was_on = autostart.is_enabled().unwrap_or(false);
+    let changed = if was_on {
+        autostart.disable()
+    } else {
+        autostart.enable()
+    };
+
+    let now_on = match changed {
+        Ok(()) => !was_on,
+        Err(error) => {
+            log::warn!("Could not change start with Windows: {error}");
+            was_on
+        }
+    };
+    let _ = item.set_checked(now_on);
 }
 
 pub fn show_main_window(app: &AppHandle) {
