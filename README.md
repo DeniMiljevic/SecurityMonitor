@@ -151,7 +151,33 @@ curl.exe -s http://127.0.0.1:5788/api/incidents?take=5 -H "Authorization: Bearer
 
 ## Dashboard (PC Guardian)
 
-A browser dashboard for the local API, in `ui/pc-guardian` (React, TypeScript, Vite, Tailwind CSS, TanStack Query). It shows whether the monitoring service is running, how many incidents there are and the newest incidents in your local time, and it refreshes every 10 seconds and when you come back to the window. A desktop app (Tauri) is planned; for now the dashboard runs from the Vite development server.
+A dashboard for the local API, in `ui/pc-guardian` (React, TypeScript, Vite, Tailwind CSS, TanStack Query). It shows whether the monitoring service is running, how many incidents there are and the newest incidents in your local time, and it refreshes every 10 seconds and when you come back to the window. It runs two ways: as a **desktop app** built with [Tauri](https://tauri.app) (a small WebView window plus a native tray icon), or in a browser from the Vite development server. Both show the same dashboard and reach the API the same way, without ever exposing the token to the page.
+
+### Desktop app
+
+The desktop app (`ui/pc-guardian/src-tauri`, Rust) wraps the dashboard in a window and adds a tray icon whose dot shows the monitoring status at a glance.
+
+```
+window ──invoke("get_status")──▶ Rust (adds the token) ──▶ SecurityMonitorApi ──pipe──▶ SecurityMonitor
+ (no token)                                                127.0.0.1:5788
+tray dot ──every 10 s──▶ green while monitoring runs, red when the API or the service cannot be reached
+```
+
+- **The window never sees the token.** The page calls Rust commands (`get_status`, `get_incidents`) instead of reaching the API itself; the Rust side reads the token file and adds the `Authorization` header. A [content security policy](https://developer.mozilla.org/docs/Web/HTTP/CSP) also limits the page to its own scripts and styles and the Tauri bridge.
+- **Tray icon:** a left click (or *Open PC Guardian*) shows the window; closing the window hides it to the tray; only *Quit* exits. The dot turns red within 10 seconds when the API or the monitoring service stops, and green again when it returns.
+
+Building needs the [Rust toolchain](https://rustup.rs) (`stable-x86_64-pc-windows-msvc`) and the Visual Studio **Desktop development with C++** workload (the MSVC linker and the Windows SDK). WebView2 is part of Windows 10 and 11. Both services must be running and your Windows user must be in `Api.DashboardUsers`, so the app can read the token.
+
+```powershell
+cd ui\pc-guardian
+npm ci
+npm run tauri dev      # run the desktop app with live reload
+npm run tauri build    # build the app and an installer into src-tauri\target\release\bundle
+```
+
+### Browser
+
+The dashboard also runs in a browser from the Vite development server, which plays the part the Rust side plays in the desktop app.
 
 ```
 browser ──/api/status──▶ Vite dev server (your account) ──+ token──▶ SecurityMonitorApi ──pipe──▶ SecurityMonitor
@@ -168,11 +194,13 @@ npm ci
 npm run dev
 ```
 
-Then open http://localhost:5173. `PC_GUARDIAN_TOKEN_FILE` points the dev server to another token file.
+Then open http://localhost:5173. `PC_GUARDIAN_TOKEN_FILE` points the dev server and the desktop app to another token file.
 
 | Script | What it does |
 |---|---|
-| `npm run dev` | Development server with the API proxy, reloads on save |
+| `npm run tauri dev` | Desktop app with live reload |
+| `npm run tauri build` | Desktop app and installer into `src-tauri/target/release/bundle/` |
+| `npm run dev` | Browser development server with the API proxy, reloads on save |
 | `npm test` | Vitest tests (jsdom, Testing Library) with a fake API |
 | `npm run lint` | ESLint |
 | `npm run format` / `npm run format:check` | Prettier: format the code / check that it is formatted |

@@ -1,3 +1,5 @@
+import { invoke, isTauri } from '@tauri-apps/api/core'
+
 export type MonitorStatus = {
   version: string
   startedAtUtc: string
@@ -30,6 +32,17 @@ async function getJson<T>(path: string): Promise<T> {
   return (await response.json()) as T
 }
 
-export const getStatus = () => getJson<ApiStatus>('/api/status')
+async function invokeCommand<T>(command: string, args?: Record<string, unknown>): Promise<T> {
+  try {
+    return await invoke<T>(command, args)
+  } catch (reason) {
+    throw new Error(String(reason), { cause: reason })
+  }
+}
 
-export const getIncidents = (take = 50) => getJson<IncidentSummary[]>(`/api/incidents?take=${take}`)
+export const getStatus = () => (isTauri() ? invokeCommand<ApiStatus>('get_status') : getJson<ApiStatus>('/api/status'))
+
+export const getIncidents = (take = 50) =>
+  isTauri()
+    ? invokeCommand<IncidentSummary[]>('get_incidents', { take })
+    : getJson<IncidentSummary[]>(`/api/incidents?take=${take}`)

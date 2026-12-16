@@ -23,6 +23,8 @@ function readApiToken(): string | undefined {
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
+    // Cargo writes thousands of files to src-tauri/target while it builds the desktop app.
+    watch: { ignored: ['**/src-tauri/**'] },
     proxy: {
       '/api': {
         target: apiUrl,
