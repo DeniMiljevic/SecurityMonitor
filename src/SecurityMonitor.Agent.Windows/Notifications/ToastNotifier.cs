@@ -1,4 +1,5 @@
-﻿using Windows.Data.Xml.Dom;
+﻿using System.Diagnostics.CodeAnalysis;
+using Windows.Data.Xml.Dom;
 using Windows.UI.Notifications;
 
 namespace SecurityMonitor.Agent.Windows.Notifications;
@@ -7,6 +8,8 @@ internal sealed class ToastNotifier : IToastNotifier
 {
     public const string AppUserModelId = "SecurityMonitor.Agent";
 
+    // Only hands the toast to Windows; what it shows is tested in BuildToast, the toast itself by hand after an unlock.
+    [ExcludeFromCodeCoverage]
     public void Show(string title, string text) =>
         ToastNotificationManager.CreateToastNotifier(AppUserModelId).Show(new ToastNotification(BuildToast(title, text)));
 
