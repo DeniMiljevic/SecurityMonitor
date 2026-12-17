@@ -13,15 +13,17 @@ public sealed class Worker : BackgroundService
     private readonly FailedLoginMonitor _monitor;
     private readonly INotifier _notifier;
     private readonly TimeProvider _time;
+    private readonly ProcessingHealth _health;
     private readonly ILogger<Worker> _logger;
     private readonly NotificationThrottle _warnings = new(WarningCooldown);
     private CancellationToken _ct;
 
-    public Worker(IFailedLoginWatcher watcher, FailedLoginMonitor monitor, INotifier notifier, TimeProvider time, ILogger<Worker> logger)
+    public Worker(IFailedLoginWatcher watcher, FailedLoginMonitor monitor, INotifier notifier, ProcessingHealth health, TimeProvider time, ILogger<Worker> logger)
     {
         _watcher = watcher;
         _monitor = monitor;
         _notifier = notifier;
+        _health = health;
         _time = time;
         _logger = logger;
     }
@@ -52,10 +54,15 @@ public sealed class Worker : BackgroundService
 
     private void OnFailedLoginDetected(object? sender, FailedLoginEvent e)
     {
+        _health.ReportSuccess();
         _ = HandleSafelyAsync(e);
     }
 
-    private void OnProcessingFailed(object? sender, Exception error) => _ = WarnSafelyAsync(error);
+    private void OnProcessingFailed(object? sender, Exception error)
+    {
+        _health.ReportFailure(_time.GetUtcNow(), error);
+        _ = WarnSafelyAsync(error);
+    }
 
     private async Task HandleSafelyAsync(FailedLoginEvent e)
     {

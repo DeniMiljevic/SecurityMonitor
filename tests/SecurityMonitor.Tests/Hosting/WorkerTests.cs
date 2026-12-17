@@ -16,6 +16,7 @@ public class WorkerTests
     private readonly FakeEvidenceStorage _storage = FakeEvidenceStorage.Working();
     private readonly FakeTimeProvider _time = new();
     private readonly FakeLogger<Worker> _logger = new();
+    private readonly ProcessingHealth _health = new();
 
     [Fact]
     public async Task StartAsync_StartsTheWatcherAndListens()
@@ -147,6 +148,29 @@ public class WorkerTests
         await worker.StopAsync(CancellationToken.None);
     }
 
+    [Fact]
+    public async Task ProcessingFails_IsRememberedAsAProblem()
+    {
+        using Worker worker = await StartWorkerAsync();
+
+        _watcher.RaiseProcessingFailed(new InvalidOperationException("Broken"));
+
+        Assert.Equal(new ProcessingProblem(_time.Now, "InvalidOperationException: Broken"), _health.Problem);
+        await worker.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task FailedLoginReadAfterAProblem_ClearsIt()
+    {
+        using Worker worker = await StartWorkerAsync();
+        _watcher.RaiseProcessingFailed(new InvalidOperationException("Broken"));
+
+        _watcher.Raise(TestEvents.PinFailure());
+
+        Assert.Null(_health.Problem);
+        await worker.StopAsync(CancellationToken.None);
+    }
+
     private async Task<Worker> StartWorkerAsync(IFailedLoginClassifier? classifier = null, INotifier? notifier = null, FakeWebcamCapture? webcam = null)
     {
         Worker worker = CreateWorker(classifier ?? new WindowsFailedLoginClassifier(), notifier ?? FakeNotifier.Working(), webcam);
@@ -166,7 +190,7 @@ public class WorkerTests
             new NotificationThrottle(TimeSpan.Zero),
             NullLogger<FailedLoginMonitor>.Instance);
 
-        return new Worker(_watcher, monitor, notifier, _time, _logger);
+        return new Worker(_watcher, monitor, notifier, _health, _time, _logger);
     }
 
     private static async Task WaitUntilAsync(Func<bool> condition)
