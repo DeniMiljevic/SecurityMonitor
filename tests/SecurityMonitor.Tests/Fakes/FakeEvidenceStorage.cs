@@ -5,16 +5,18 @@ namespace SecurityMonitor.Tests;
 
 internal sealed class FakeEvidenceStorage : IEvidenceStorage
 {
-    private readonly bool _shouldThrow;
+    private readonly Exception? _error;
+    private FakeEvidenceStorage(Exception? error) => _error = error;
     public List<SecurityIncident> Saved { get; } = [];
-    private FakeEvidenceStorage(bool shouldThrow) => _shouldThrow = shouldThrow;
-    public static FakeEvidenceStorage Working() => new(shouldThrow: false);
-    public static FakeEvidenceStorage ThatThrows() => new(shouldThrow: true);
+
+    public static FakeEvidenceStorage Working() => new(error: null);
+    public static FakeEvidenceStorage ThatThrows() => new(new IOException("Simulated disk full"));
+    public static FakeEvidenceStorage ThatIsCanceled() => new(new OperationCanceledException());
 
     public Task<string> SaveAsync(SecurityIncident incident, CancellationToken ct = default)
     {
-        if (_shouldThrow)
-            throw new IOException("Simulated disk full");
+        if (_error is not null)
+            throw _error;
 
         Saved.Add(incident);
         return Task.FromResult(@"C:\fake\evidence");
