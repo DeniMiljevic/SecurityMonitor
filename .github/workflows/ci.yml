@@ -34,7 +34,28 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Test
-        run: dotnet test SecurityMonitor.slnx -c Release
+        run: dotnet test SecurityMonitor.slnx -c Release --collect:"XPlat Code Coverage" --results-directory TestResults
+
+      - name: Install ReportGenerator
+        run: dotnet tool install dotnet-reportgenerator-globaltool --version 5.6.3 --tool-path tools
+
+      # Fails the job when the production code (without the tests and generated code) is below the minimum.
+      - name: Check the code coverage
+        run: >-
+          ./tools/reportgenerator
+          -reports:"TestResults/**/coverage.cobertura.xml"
+          -targetdir:"TestResults/CoverageReport"
+          -reporttypes:"MarkdownSummaryGithub"
+          -assemblyfilters:"-*.Tests*"
+          -filefilters:"-*.g.cs"
+          minimumCoverageThresholds:lineCoverage=70
+
+      - name: Show the code coverage
+        if: always()
+        run: |
+          if (Test-Path TestResults/CoverageReport) {
+            Get-ChildItem TestResults/CoverageReport -Filter *.md | Get-Content | Add-Content $env:GITHUB_STEP_SUMMARY
+          }
 
   dashboard:
     name: Dashboard - check and test

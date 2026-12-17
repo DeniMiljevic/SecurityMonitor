@@ -645,4 +645,4 @@ reportgenerator -reports:".\TestResults\**\coverage.cobertura.xml" -targetdir:".
 
 `TestResults\CoverageReport\index.html` shows every class and which lines the tests reach. The test projects and generated code are left out of the numbers. `TestResults` is ignored by git.
 
-Every push and pull request to `main` is built and tested by GitHub Actions in four jobs: Ubuntu (the Linux solution filter), Windows (the whole solution, including the Windows host), the dashboard (`npm ci`, formatting, lint, build and tests) and the desktop app (rustfmt, clippy and tests). The badge at the top shows the result of the latest run.
+Every push and pull request to `main` is built and tested by GitHub Actions in four jobs: Ubuntu (the Linux solution filter), Windows (the whole solution, including the Windows host, and the code coverage of the production code, which must not fall below a minimum; the coverage table is in the run's summary), the dashboard (`npm ci`, formatting, lint, build and tests) and the desktop app (rustfmt, clippy and tests). The badge at the top shows the result of the latest run.
