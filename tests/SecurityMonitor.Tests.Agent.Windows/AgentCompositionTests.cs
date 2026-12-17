@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Hosting;
 using SecurityMonitor.Agent.Windows;
 using SecurityMonitor.Agent.Windows.Workers;
+using SecurityMonitor.Infrastructure.Common.Hosting;
 using GenericHost = Microsoft.Extensions.Hosting.Host;
 
 namespace SecurityMonitor.Tests.Agent.Windows;
@@ -17,5 +18,6 @@ public class AgentCompositionTests
         using IHost host = builder.Build();
 
         Assert.Contains(host.Services.GetServices<IHostedService>(), service => service is SessionWatcher);
+        Assert.Contains(host.Services.GetServices<IHostedService>(), service => service is RuntimeWatchdog);
     }
 }

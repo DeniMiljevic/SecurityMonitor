@@ -3,6 +3,7 @@ using SecurityMonitor.Agent.Windows.Pipe;
 using SecurityMonitor.Agent.Windows.Workers;
 using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Core.Interfaces;
+using SecurityMonitor.Infrastructure.Common.Hosting;
 using SecurityMonitor.Infrastructure.Windows.Webcam;
 using Serilog;
 
@@ -22,6 +23,7 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<MonitorConnection>();
         services.AddHostedService<SessionWatcher>();
         services.AddHostedService<MonitorConnector>();
+        services.AddHostedService<RuntimeWatchdog>();
 
         return services;
     }
