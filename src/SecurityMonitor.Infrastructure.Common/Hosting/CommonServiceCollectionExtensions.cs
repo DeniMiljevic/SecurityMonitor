@@ -26,6 +26,7 @@ public static class CommonServiceCollectionExtensions
         services.AddNotifier(telegramOptions);
 
         services.AddHostedService<Worker>();
+        services.AddHostedService<RuntimeWatchdog>();
 
         return services;
     }

@@ -15,6 +15,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="SecurityMonitor.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\SecurityMonitor.Core\SecurityMonitor.Core.csproj" />
   </ItemGroup>
 

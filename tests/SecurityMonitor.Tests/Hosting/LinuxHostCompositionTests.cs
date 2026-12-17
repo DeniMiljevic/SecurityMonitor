@@ -2,6 +2,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SecurityMonitor.Host.Linux;
+using SecurityMonitor.Infrastructure.Common.Hosting;
 using GenericHost = Microsoft.Extensions.Hosting.Host;
 
 namespace SecurityMonitor.Tests;
@@ -32,6 +33,14 @@ public class LinuxHostCompositionTests
         bool registered = builder.Services.Any(s => s.ImplementationType == typeof(DualBootWorker));
 
         Assert.Equal(dualBoot, registered);
+    }
+
+    [Fact]
+    public void RuntimeWatchdog_IsRegistered()
+    {
+        HostApplicationBuilder builder = CreateBuilder(telegram: false, dualBoot: false);
+
+        Assert.Contains(builder.Services, s => s.ImplementationType == typeof(RuntimeWatchdog));
     }
 
     private static HostApplicationBuilder CreateBuilder(bool telegram, bool dualBoot)
