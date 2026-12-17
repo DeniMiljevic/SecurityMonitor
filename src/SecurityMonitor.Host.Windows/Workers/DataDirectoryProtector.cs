@@ -1,4 +1,5 @@
-﻿using SecurityMonitor.Core.Configuration;
+﻿using System.Security.Principal;
+using SecurityMonitor.Core.Configuration;
 using SecurityMonitor.Infrastructure.Windows.Security;
 
 namespace SecurityMonitor.Host.Windows.Workers;
@@ -6,11 +7,31 @@ namespace SecurityMonitor.Host.Windows.Workers;
 public sealed class DataDirectoryProtector : IHostedService
 {
     private readonly SecurityMonitorOptions _options;
+    private readonly string _dataDirectory;
+    private readonly string _secretsFile;
+    private readonly Action<string> _protectDirectory;
+    private readonly Action<string, IEnumerable<SecurityIdentifier>> _restrictFile;
     private readonly ILogger<DataDirectoryProtector> _logger;
 
     public DataDirectoryProtector(SecurityMonitorOptions options, ILogger<DataDirectoryProtector> logger)
+        : this(options, WindowsPaths.DataDirectory, WindowsPaths.SecretsFile, AdminOnlyDirectory.Apply, RestrictedFile.Apply, logger)
+    {
+    }
+
+    // Lets a test use its own folder and check the permissions without administrator rights.
+    internal DataDirectoryProtector(
+        SecurityMonitorOptions options,
+        string dataDirectory,
+        string secretsFile,
+        Action<string> protectDirectory,
+        Action<string, IEnumerable<SecurityIdentifier>> restrictFile,
+        ILogger<DataDirectoryProtector> logger)
     {
         _options = options;
+        _dataDirectory = dataDirectory;
+        _secretsFile = secretsFile;
+        _protectDirectory = protectDirectory;
+        _restrictFile = restrictFile;
         _logger = logger;
     }
 
@@ -18,7 +39,7 @@ public sealed class DataDirectoryProtector : IHostedService
     {
         string evidence = Path.GetFullPath(Environment.ExpandEnvironmentVariables(_options.EvidenceDirectory));
 
-        foreach (string directory in new[] { WindowsPaths.DataDirectory, evidence }.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string directory in new[] { _dataDirectory, evidence }.Distinct(StringComparer.OrdinalIgnoreCase))
             Protect(directory);
 
         ProtectSecrets();
@@ -32,7 +53,7 @@ public sealed class DataDirectoryProtector : IHostedService
     {
         try
         {
-            AdminOnlyDirectory.Apply(directory);
+            _protectDirectory(directory);
             _logger.LogInformation("Access to {Directory} is limited to administrators", directory);
         }
         catch (Exception ex)
@@ -43,17 +64,17 @@ public sealed class DataDirectoryProtector : IHostedService
 
     private void ProtectSecrets()
     {
-        if (!File.Exists(WindowsPaths.SecretsFile))
+        if (!File.Exists(_secretsFile))
             return;
 
         try
         {
-            RestrictedFile.Apply(WindowsPaths.SecretsFile, readers: []);
-            _logger.LogInformation("Access to {File} is limited to administrators", WindowsPaths.SecretsFile);
+            _restrictFile(_secretsFile, []);
+            _logger.LogInformation("Access to {File} is limited to administrators", _secretsFile);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning("Could not limit access to {File} to administrators: {Error} Run the app as administrator", WindowsPaths.SecretsFile, ex.Message);
+            _logger.LogWarning("Could not limit access to {File} to administrators: {Error} Run the app as administrator", _secretsFile, ex.Message);
         }
     }
 }
