@@ -7,12 +7,20 @@ namespace SecurityMonitor.Infrastructure.Linux.Journal;
 public sealed class LinuxFailedLoginWatcher : IFailedLoginWatcher
 {
     private readonly ILogger<LinuxFailedLoginWatcher> _logger;
-    private readonly JournalFollower _journal;
+    private readonly IJournal _journal;
+    private readonly bool _isRoot;
 
     public LinuxFailedLoginWatcher(ILogger<LinuxFailedLoginWatcher> logger)
+        : this(logger, new JournalFollower(logger, "Failed logins"), Environment.IsPrivilegedProcess)
+    {
+    }
+
+    // Lets a test hand the watcher journal lines and decide whether it runs as root.
+    internal LinuxFailedLoginWatcher(ILogger<LinuxFailedLoginWatcher> logger, IJournal journal, bool isRoot)
     {
         _logger = logger;
-        _journal = new JournalFollower(logger, "Failed logins");
+        _journal = journal;
+        _isRoot = isRoot;
     }
 
     public event EventHandler<FailedLoginEvent>? FailedLoginDetected;
@@ -20,7 +28,7 @@ public sealed class LinuxFailedLoginWatcher : IFailedLoginWatcher
 
     public void Start()
     {
-        if (!Environment.IsPrivilegedProcess)
+        if (!_isRoot)
             _logger.LogWarning("Not running as root: failed logins on the login screen will not be visible. Run the app with sudo.");
 
         _journal.Start(OnLine);

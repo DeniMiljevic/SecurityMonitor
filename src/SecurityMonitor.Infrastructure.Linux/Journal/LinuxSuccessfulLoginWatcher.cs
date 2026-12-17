@@ -7,12 +7,18 @@ namespace SecurityMonitor.Infrastructure.Linux.Journal;
 public sealed class LinuxSuccessfulLoginWatcher : ISuccessfulLoginWatcher
 {
     private readonly ILogger<LinuxSuccessfulLoginWatcher> _logger;
-    private readonly JournalFollower _journal;
+    private readonly IJournal _journal;
 
     public LinuxSuccessfulLoginWatcher(ILogger<LinuxSuccessfulLoginWatcher> logger)
+        : this(logger, new JournalFollower(logger, "Successful logins"))
+    {
+    }
+
+    // Lets a test hand the watcher journal lines.
+    internal LinuxSuccessfulLoginWatcher(ILogger<LinuxSuccessfulLoginWatcher> logger, IJournal journal)
     {
         _logger = logger;
-        _journal = new JournalFollower(logger, "Successful logins");
+        _journal = journal;
     }
 
     public event EventHandler<SuccessfulLoginEvent>? SuccessfulLoginDetected;

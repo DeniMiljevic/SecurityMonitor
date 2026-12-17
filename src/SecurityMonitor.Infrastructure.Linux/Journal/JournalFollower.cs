@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace SecurityMonitor.Infrastructure.Linux.Journal;
 
-public sealed class JournalFollower : IDisposable
+public sealed class JournalFollower : IJournal
 {
     private static readonly string[] JournalctlArguments = ["--follow", "--lines=0", "--output=json", "SYSLOG_FACILITY=10"];
 
