@@ -7,7 +7,11 @@ internal sealed class ToastNotifier : IToastNotifier
 {
     public const string AppUserModelId = "SecurityMonitor.Agent";
 
-    public void Show(string title, string text)
+    public void Show(string title, string text) =>
+        ToastNotificationManager.CreateToastNotifier(AppUserModelId).Show(new ToastNotification(BuildToast(title, text)));
+
+    // Text nodes instead of building the XML as a string, so that a < or & in the text cannot break it.
+    internal static XmlDocument BuildToast(string title, string text)
     {
         var xml = new XmlDocument();
         xml.LoadXml("<toast><visual><binding template=\"ToastGeneric\"><text/><text/></binding></visual></toast>");
@@ -16,6 +20,6 @@ internal sealed class ToastNotifier : IToastNotifier
         lines[0].AppendChild(xml.CreateTextNode(title));
         lines[1].AppendChild(xml.CreateTextNode(text));
 
-        ToastNotificationManager.CreateToastNotifier(AppUserModelId).Show(new ToastNotification(xml));
+        return xml;
     }
 }
