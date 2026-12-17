@@ -1,5 +1,4 @@
 ﻿using SecurityMonitor.Contracts.Agent;
-using Windows.ApplicationModel.Contacts;
 
 namespace SecurityMonitor.Agent.Windows.Pipe;
 

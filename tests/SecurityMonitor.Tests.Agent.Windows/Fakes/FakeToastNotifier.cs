@@ -6,5 +6,13 @@ internal sealed class FakeToastNotifier : IToastNotifier
 {
     public List<(string Title, string Text)> Shown { get; } = [];
 
-    public void Show(string title, string text) => Shown.Add((title, text));
+    public Exception? Error { get; set; }
+
+    public void Show(string title, string text)
+    {
+        if (Error is not null)
+            throw Error;
+
+        Shown.Add((title, text));
+    }
 }

@@ -1,5 +1,6 @@
 ﻿using SecurityMonitor.Agent.Windows.Notifications;
 using SecurityMonitor.Agent.Windows.Pipe;
+using SecurityMonitor.Agent.Windows.Sessions;
 using SecurityMonitor.Agent.Windows.Workers;
 using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Core.Interfaces;
@@ -21,6 +22,7 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<IReportedUntilStore, FileReportedUntilStore>();
         services.AddSingleton<AwayNotifier>();
         services.AddSingleton<MonitorConnection>();
+        services.AddSingleton<ISessionUnlocks, SystemSessionUnlocks>();
         services.AddHostedService<SessionWatcher>();
         services.AddHostedService<MonitorConnector>();
         services.AddHostedService<RuntimeWatchdog>();
