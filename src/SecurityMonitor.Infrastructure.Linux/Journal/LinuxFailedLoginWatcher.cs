@@ -16,6 +16,7 @@ public sealed class LinuxFailedLoginWatcher : IFailedLoginWatcher
     }
 
     public event EventHandler<FailedLoginEvent>? FailedLoginDetected;
+    public event EventHandler<Exception>? ProcessingFailed;
 
     public void Start()
     {
@@ -36,7 +37,17 @@ public sealed class LinuxFailedLoginWatcher : IFailedLoginWatcher
 
     private void OnLine(string line)
     {
-        LinuxFailedLoginEvent? loginEvent = JournalEntryParser.TryParse(line);
+        LinuxFailedLoginEvent? loginEvent;
+        try
+        {
+            loginEvent = JournalEntryParser.TryParse(line);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to process a journal entry");
+            ProcessingFailed?.Invoke(this, ex);
+            return;
+        }
 
         if (loginEvent is not null)
             FailedLoginDetected?.Invoke(this, loginEvent);
