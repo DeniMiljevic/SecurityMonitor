@@ -20,6 +20,9 @@ internal sealed class FakeWebcamCapture : IWebcamCapture
     public static FakeWebcamCapture ThatThrows() =>
         new(() => throw new InvalidOperationException("Simulated camera crash"));
 
+    public static FakeWebcamCapture ThatIsCanceled() =>
+        new(() => throw new OperationCanceledException());
+
     public Task<CaptureResult> CaptureAsync(CancellationToken ct = default)
     {
         CallCount++;

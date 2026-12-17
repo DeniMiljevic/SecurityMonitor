@@ -188,4 +188,19 @@ public class FailedLoginMonitorTests
 
         Assert.Single(notifier.Notified);
     }
+
+    [Fact]
+    public async Task HandleAsync_StopsDuringTheCapture_PassesTheStopOn() =>
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => CreateMonitor(FakeWebcamCapture.ThatIsCanceled()).HandleAsync(TestEvents.PinFailure()));
+
+    [Fact]
+    public async Task HandleAsync_StopsWhileSaving_PassesTheStopOn() =>
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => CreateMonitor(FakeWebcamCapture.ThatSucceeds(), storage: FakeEvidenceStorage.ThatIsCanceled()).HandleAsync(TestEvents.PinFailure()));
+
+    [Fact]
+    public async Task HandleAsync_StopsWhileNotifying_PassesTheStopOn() =>
+        await Assert.ThrowsAsync<OperationCanceledException>(
+            () => CreateMonitor(FakeWebcamCapture.ThatSucceeds(), notifier: FakeNotifier.ThatIsCanceled()).HandleAsync(TestEvents.PinFailure()));
 }

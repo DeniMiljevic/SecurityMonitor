@@ -48,7 +48,7 @@ jobs:
           -reporttypes:"MarkdownSummaryGithub"
           -assemblyfilters:"-*.Tests*"
           -filefilters:"-*.g.cs"
-          minimumCoverageThresholds:lineCoverage=94
+          minimumCoverageThresholds:lineCoverage=95
 
       - name: Show the code coverage
         if: always()
