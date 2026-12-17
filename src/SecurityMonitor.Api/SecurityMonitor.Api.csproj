@@ -15,6 +15,7 @@
 	
 	<ItemGroup>
 		<ProjectReference Include="..\SecurityMonitor.Contracts\SecurityMonitor.Contracts.csproj" />
+		<ProjectReference Include="..\SecurityMonitor.Infrastructure.Common\SecurityMonitor.Infrastructure.Common.csproj" />
 	</ItemGroup>
 
 </Project>
