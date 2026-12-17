@@ -22,7 +22,6 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<MonitorConnection>();
         services.AddHostedService<SessionWatcher>();
         services.AddHostedService<MonitorConnector>();
-        services.AddHostedService<SessionWatcher>();
 
         return services;
     }
