@@ -1,10 +1,14 @@
-﻿using System.Diagnostics.Eventing.Reader;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Diagnostics.Eventing.Reader;
 using Microsoft.Extensions.Logging;
 using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Core.Models;
 
 namespace SecurityMonitor.Infrastructure.Windows.WindowsEventLog;
 
+// Only connects the Security log to FailedLogonXml, which is tested with real entries.
+// Checked by hand: a failed net use shows as an ignored failed logon in the log.
+[ExcludeFromCodeCoverage]
 public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
 {
     private const string SecurityLogName = "Security";

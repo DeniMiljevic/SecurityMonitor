@@ -1,4 +1,5 @@
-﻿using System.Security.Principal;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Security.Principal;
 
 namespace SecurityMonitor.Infrastructure.Windows.Security;
 
@@ -19,6 +20,8 @@ public static class WindowsAccounts
         }
     }
 
+    // Only asks Windows; the answer depends on how the tests were started.
+    [ExcludeFromCodeCoverage]
     public static bool IsAdministrator()
     {
         using WindowsIdentity identity = WindowsIdentity.GetCurrent();

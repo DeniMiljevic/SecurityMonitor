@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Diagnostics.CodeAnalysis;
+using Microsoft.Extensions.Logging;
 using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Core.Models;
 using Windows.Devices.Enumeration;
@@ -72,7 +73,9 @@ public sealed class WindowsWebcamCapture : IWebcamCapture, IDisposable
         }
     }
 
-    // Talks to Windows: takes one JPEG photo with the first camera, or returns null when there is no camera.
+    // Only talks to the camera: takes one JPEG photo with the first camera, or returns null when there is none.
+    // Checked by hand with a wrong PIN on the lock screen.
+    [ExcludeFromCodeCoverage]
     private static async Task<TakenPhoto?> TakePhotoAsync(CancellationToken ct)
     {
         DeviceInformationCollection cameras = await DeviceInformation.FindAllAsync(DeviceClass.VideoCapture).AsTask(ct);

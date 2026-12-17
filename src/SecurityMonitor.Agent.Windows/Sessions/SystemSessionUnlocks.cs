@@ -1,7 +1,10 @@
-﻿using Microsoft.Win32;
+﻿using System.Diagnostics.CodeAnalysis;
+using Microsoft.Win32;
 
 namespace SecurityMonitor.Agent.Windows.Sessions;
 
+// Only listens to Windows, and only while someone listens to it. Checked by hand: a toast after an unlock.
+[ExcludeFromCodeCoverage]
 internal sealed class SystemSessionUnlocks : ISessionUnlocks
 {
     private readonly Lock _lock = new();
