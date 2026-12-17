@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using SecurityMonitor.Host.Windows;
 using SecurityMonitor.Infrastructure.Windows.Security;
 
@@ -19,3 +20,9 @@ builder.Services.AddWindowsHost(builder.Configuration);
 var host = builder.Build();
 host.Run();
 return 0;
+
+// Only builds and runs the host; what it registers is tested in the composition tests.
+[ExcludeFromCodeCoverage]
+partial class Program
+{
+}
