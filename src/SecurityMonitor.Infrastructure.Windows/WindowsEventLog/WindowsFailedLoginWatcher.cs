@@ -22,6 +22,7 @@ public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
         _logger = logger;
 
     public event EventHandler<FailedLoginEvent>? FailedLoginDetected;
+    public event EventHandler<Exception>? ProcessingFailed;
 
     public void Start()
     {
@@ -69,6 +70,7 @@ public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
             if (e.EventException is not null)
             {
                 _logger.LogError(e.EventException, "The event log reported an error");
+                ProcessingFailed?.Invoke(this, e.EventException);
                 return;
             }
 
@@ -82,6 +84,7 @@ public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to process a 4625 event");
+            ProcessingFailed?.Invoke(this, ex);
         }
     }
 

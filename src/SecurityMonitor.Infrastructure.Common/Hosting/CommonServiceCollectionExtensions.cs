@@ -1,5 +1,6 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using SecurityMonitor.Core.Configuration;
 using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Core.Services;
@@ -12,6 +13,8 @@ public static class CommonServiceCollectionExtensions
 {
     public static IServiceCollection AddSecurityMonitorCore(this IServiceCollection services, IConfiguration config)
     {
+        services.TryAddSingleton(TimeProvider.System);
+
         SecurityMonitorOptions monitorOptions = config.GetSection(SecurityMonitorOptions.SectionName).Get<SecurityMonitorOptions>() ?? new SecurityMonitorOptions();
         services.AddSingleton(monitorOptions);
 
