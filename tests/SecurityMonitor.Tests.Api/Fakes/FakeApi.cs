@@ -31,6 +31,8 @@ internal sealed class FakeApi : IDisposable
 
     public FakeMonitorService Monitor { get; } = new();
 
+    public IServiceProvider Services => _factory.Services;
+
     public Task<HttpResponseMessage> GetStatusAsync() => GetAsync("/api/status", token: null);
 
     public Task<HttpResponseMessage> GetStatusAsync(string token, string host = "localhost") => GetAsync("/api/status", token, host);
