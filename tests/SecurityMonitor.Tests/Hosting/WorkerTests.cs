@@ -119,20 +119,48 @@ public class WorkerTests
         await worker.StopAsync(CancellationToken.None);
     }
 
-    private async Task<Worker> StartWorkerAsync(IFailedLoginClassifier? classifier = null, INotifier? notifier = null)
+    [Fact]
+    public async Task HostStopsDuringTheCapture_IsNotLoggedAsAnError()
     {
-        Worker worker = CreateWorker(classifier ?? new WindowsFailedLoginClassifier(), notifier ?? FakeNotifier.Working());
+        var webcam = FakeWebcamCapture.ThatIsCanceled();
+        using Worker worker = await StartWorkerAsync(webcam: webcam);
+
+        _watcher.Raise(TestEvents.PinFailure());
+
+        await WaitUntilAsync(() => webcam.CallCount == 1);
+        await Task.Delay(50);
+        Assert.DoesNotContain(_logger.Entries, entry => entry.Level == LogLevel.Error);
+        await worker.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task HostStopsWhileWarning_IsNotLoggedAsAnError()
+    {
+        var notifier = FakeNotifier.ThatIsCanceled();
+        using Worker worker = await StartWorkerAsync(notifier: notifier);
+
+        _watcher.RaiseProcessingFailed(new InvalidOperationException("Broken"));
+
+        await WaitUntilAsync(() => notifier.WarningAttempts == 1);
+        await Task.Delay(50);
+        Assert.DoesNotContain(_logger.Entries, entry => entry.Level == LogLevel.Error);
+        await worker.StopAsync(CancellationToken.None);
+    }
+
+    private async Task<Worker> StartWorkerAsync(IFailedLoginClassifier? classifier = null, INotifier? notifier = null, FakeWebcamCapture? webcam = null)
+    {
+        Worker worker = CreateWorker(classifier ?? new WindowsFailedLoginClassifier(), notifier ?? FakeNotifier.Working(), webcam);
         await worker.StartAsync(CancellationToken.None);
         await WaitUntilAsync(() => _watcher.IsStarted);
         return worker;
     }
 
-    private Worker CreateWorker(IFailedLoginClassifier classifier, INotifier notifier)
+    private Worker CreateWorker(IFailedLoginClassifier classifier, INotifier notifier, FakeWebcamCapture? webcam = null)
     {
         var monitor = new FailedLoginMonitor(
             classifier,
             new FailedLoginPolicy(new SecurityMonitorOptions { FailedAttemptsBeforeCapture = 1 }),
-            FakeWebcamCapture.ThatFails("No camera found"),
+            webcam ?? FakeWebcamCapture.ThatFails("No camera found"),
             _storage,
             new NullNotifier(),
             new NotificationThrottle(TimeSpan.Zero),
