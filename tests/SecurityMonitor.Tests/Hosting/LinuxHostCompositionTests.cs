@@ -24,6 +24,18 @@ public class LinuxHostCompositionTests
     }
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public void HostedServices_CanBeCreated(bool telegram, bool dualBoot)
+    {
+        using IHost host = CreateBuilder(telegram, dualBoot).Build();
+
+        Assert.NotEmpty(host.Services.GetServices<IHostedService>());
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void DualBootWorker_IsRegisteredOnlyWithDualBoot(bool dualBoot)
