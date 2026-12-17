@@ -1,7 +1,4 @@
 ﻿using System.Diagnostics.Eventing.Reader;
-
-using System.Globalization;
-using System.Xml.Linq;
 using Microsoft.Extensions.Logging;
 using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Core.Models;
@@ -12,8 +9,6 @@ public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
 {
     private const string SecurityLogName = "Security";
     private const string FailedLogonQuery = "*[System[(EventID=4625)]]";
-
-    private static readonly XNamespace EventNamespace = "http://schemas.microsoft.com/win/2004/08/events/event";
 
     private readonly ILogger<WindowsFailedLoginWatcher> _logger;
     private EventLogWatcher? _watcher;
@@ -78,7 +73,7 @@ public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
             if (record is null)
                 return;
 
-            FailedLoginEvent loginEvent = Parse(record);
+            FailedLoginEvent loginEvent = FailedLogonXml.Parse(record.ToXml());
             FailedLoginDetected?.Invoke(this, loginEvent);
         }
         catch (Exception ex)
@@ -86,56 +81,5 @@ public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
             _logger.LogError(ex, "Failed to process a 4625 event");
             ProcessingFailed?.Invoke(this, ex);
         }
-    }
-
-    private static WindowsFailedLoginEvent Parse(EventRecord record)
-    {
-        var data = new Dictionary<string, string>();
-        XDocument xml = XDocument.Parse(record.ToXml());
-
-        foreach (XElement element in xml.Descendants(EventNamespace + "Data"))
-        {
-            string? name = element.Attribute("Name")?.Value;
-            if (name is not null)
-                data[name] = element.Value;
-        }
-
-        int.TryParse(Get(data, "LogonType"), out int logonType);
-
-        return new WindowsFailedLoginEvent
-        {
-            Timestamp = record.TimeCreated is DateTime created ? new DateTimeOffset(created) : DateTimeOffset.Now,
-            EventId = record.Id,
-            LogonType = logonType,
-            UserName = Get(data, "TargetUserName"),
-            Domain = Get(data, "TargetDomainName"),
-            FailureStatus = ParseHex(Get(data, "Status")),
-            FailureSubStatus = ParseHex(Get(data, "SubStatus")),
-            SourceNetworkAddress = Get(data, "IpAddress"),
-            WorkstationName = Get(data, "WorkstationName"),
-            CallerProcessName = Get(data, "ProcessName"),
-            ComputerName = record.MachineName
-        };
-    }
-
-    private static string? Get(Dictionary<string, string> data, string name)
-    {
-        if (!data.TryGetValue(name, out string? value))
-            return null;
-
-        if (string.IsNullOrWhiteSpace(value) || value == "-")
-            return null;
-
-        return value;
-    }
-
-    private static uint ParseHex(string? value)
-    {
-        if (value is null)
-            return 0;
-
-        string digits = value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? value[2..] : value;
-
-        return uint.TryParse(digits, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out uint result) ? result : 0;
     }
 }
