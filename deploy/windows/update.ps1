@@ -39,6 +39,17 @@ function Wait-ProcessExit($Name) {
     Get-Process -Name $Name -ErrorAction SilentlyContinue | Wait-Process -Timeout 30
 }
 
+# Windows starts a service again when its process ends with an error: after 5 seconds the
+# first two times, then after a minute, and the count starts over after a day.
+# failureflag 1 also counts a stop with an error exit code, which is how the services exit
+# when an update removes the .NET runtime they run on.
+function Set-ServiceRecovery($Name) {
+    sc.exe failure $Name reset= 86400 actions= restart/5000/restart/5000/restart/60000 | Out-Null
+    Assert-Success "Setting the recovery of $Name"
+    sc.exe failureflag $Name 1 | Out-Null
+    Assert-Success "Setting the failure flag of $Name"
+}
+
 # Work from the repository root, wherever the script was started from.
 Set-Location (Join-Path $PSScriptRoot '..\..')
 
@@ -65,6 +76,11 @@ foreach ($name in $Only) {
     dotnet publish $Programs[$name].Project -c Release -r win-x64 --self-contained false -o (Join-Path $publishRoot $name) --nologo --verbosity quiet
     Assert-Success "Publishing $name"
 }
+
+# Set on every run, so an existing installation gets it with its next update.
+Write-Step 'Setting the service recovery'
+Set-ServiceRecovery SecurityMonitor
+Set-ServiceRecovery SecurityMonitorApi
 
 $updateHost  = $Only -contains 'Host'
 $updateApi   = $Only -contains 'Api'
