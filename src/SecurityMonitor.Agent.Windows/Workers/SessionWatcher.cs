@@ -1,17 +1,19 @@
-﻿using Microsoft.Win32;
-using SecurityMonitor.Agent.Windows.Notifications;
+﻿using SecurityMonitor.Agent.Windows.Notifications;
 using SecurityMonitor.Agent.Windows.Pipe;
+using SecurityMonitor.Agent.Windows.Sessions;
 
 namespace SecurityMonitor.Agent.Windows.Workers;
 
 internal sealed class SessionWatcher : BackgroundService
 {
+    private readonly ISessionUnlocks _unlocks;
     private readonly AwayNotifier _notifier;
     private readonly MonitorConnection _connection;
     private readonly ILogger<SessionWatcher> _logger;
 
-    public SessionWatcher(AwayNotifier notifier, MonitorConnection connection, ILogger<SessionWatcher> logger)
+    public SessionWatcher(ISessionUnlocks unlocks, AwayNotifier notifier, MonitorConnection connection, ILogger<SessionWatcher> logger)
     {
+        _unlocks = unlocks;
         _notifier = notifier;
         _connection = connection;
         _logger = logger;
@@ -19,16 +21,10 @@ internal sealed class SessionWatcher : BackgroundService
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
-        void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
-        {
-            if (e.Reason == SessionSwitchReason.SessionUnlock)
-                _ = NotifyAsync(ct);
-        }
+        void Notify() => _ = NotifyAsync(ct);
 
-        void OnConnected() => _ = NotifyAsync(ct);
-
-        SystemEvents.SessionSwitch += OnSessionSwitch;
-        _connection.Connected += OnConnected;
+        _connection.Connected += Notify;
+        _unlocks.Unlocked += Notify;
         _logger.LogInformation("Watching for session unlocks");
 
         try
@@ -41,8 +37,8 @@ internal sealed class SessionWatcher : BackgroundService
         }
         finally
         {
-            _connection.Connected -= OnConnected;
-            SystemEvents.SessionSwitch -= OnSessionSwitch;
+            _unlocks.Unlocked -= Notify;
+            _connection.Connected -= Notify;
         }
     }
 
@@ -54,7 +50,7 @@ internal sealed class SessionWatcher : BackgroundService
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
-            // The agent is stopping
+            // The agent is stopping.
         }
         catch (Exception ex)
         {
