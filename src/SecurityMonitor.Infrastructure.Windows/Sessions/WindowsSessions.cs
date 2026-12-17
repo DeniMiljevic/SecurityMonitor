@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.IO.Pipes;
 using System.Runtime.InteropServices;
 using Microsoft.Win32.SafeHandles;
@@ -9,6 +10,8 @@ public static class WindowsSessions
 {
     private const uint NoSession = 0xFFFFFFFF;
 
+    // Only asks Windows which session is on the screen.
+    [ExcludeFromCodeCoverage]
     public static uint? ConsoleSessionId()
     {
         uint sessionId = WTSGetActiveConsoleSessionId();

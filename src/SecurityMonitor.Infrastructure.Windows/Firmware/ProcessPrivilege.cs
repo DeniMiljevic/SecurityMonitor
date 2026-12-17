@@ -1,9 +1,12 @@
 ﻿using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using static SecurityMonitor.Infrastructure.Windows.Firmware.NativeMethods;
 
 namespace SecurityMonitor.Infrastructure.Windows.Firmware;
 
+// Only asks Windows for a privilege of the process, which needs administrator rights.
+[ExcludeFromCodeCoverage]
 internal static class ProcessPrivilege
 {
     public static void Enable(string privilegeName)

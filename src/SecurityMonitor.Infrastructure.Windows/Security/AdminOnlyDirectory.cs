@@ -1,10 +1,13 @@
-﻿using System.Security.AccessControl;
+﻿using System.Diagnostics.CodeAnalysis;
+using System.Security.AccessControl;
 using System.Security.Principal;
 
 namespace SecurityMonitor.Infrastructure.Windows.Security;
 
 public static class AdminOnlyDirectory
 {
+    // Only applies the permissions, which needs administrator rights; what they are is tested in CreateSecurity.
+    [ExcludeFromCodeCoverage]
     public static void Apply(string path)
     {
         DirectorySecurity security = CreateSecurity();

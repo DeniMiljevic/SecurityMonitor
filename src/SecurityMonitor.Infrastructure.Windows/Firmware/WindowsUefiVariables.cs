@@ -1,10 +1,14 @@
 ﻿using System.ComponentModel;
+using System.Diagnostics.CodeAnalysis;
 using System.Runtime.InteropServices;
 using SecurityMonitor.Infrastructure.Common.Firmware;
 using static SecurityMonitor.Infrastructure.Windows.Firmware.NativeMethods;
 
 namespace SecurityMonitor.Infrastructure.Windows.Firmware;
 
+// Only reads firmware variables, which needs administrator rights and real UEFI firmware. The decoding is
+// tested in UefiLoadOption and UefiBootOrder; the reading shows in the boot configuration line at startup.
+[ExcludeFromCodeCoverage]
 public sealed class WindowsUefiVariables : IUefiVariables
 {
     private const string GlobalVariableGuid = "{8BE4DF61-93CA-11D2-AA0D-00E098032B8C}";
