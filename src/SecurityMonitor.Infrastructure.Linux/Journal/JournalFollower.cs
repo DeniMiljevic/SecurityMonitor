@@ -3,21 +3,32 @@ using Microsoft.Extensions.Logging;
 
 namespace SecurityMonitor.Infrastructure.Linux.Journal;
 
-public sealed class JournalFollower : IDisposable
+public sealed class JournalFollower : IJournal
 {
     private static readonly string[] JournalctlArguments = ["--follow", "--lines=0", "--output=json", "SYSLOG_FACILITY=10"];
-    private static readonly TimeSpan RestartDelay = TimeSpan.FromSeconds(5);
 
     private readonly ILogger _logger;
     private readonly string _watching;
+    private readonly string _fileName;
+    private readonly IReadOnlyList<string> _arguments;
+    private readonly TimeSpan _restartDelay;
     private readonly Lock _lock = new();
     private Process? _journalctl;
     private CancellationTokenSource? _cts;
 
     public JournalFollower(ILogger logger, string watching)
+        : this(logger, watching, "journalctl", JournalctlArguments, TimeSpan.FromSeconds(5))
+    {
+    }
+
+    // Lets a test follow another program and start it again without waiting 5 s.
+    internal JournalFollower(ILogger logger, string watching, string fileName, IReadOnlyList<string> arguments, TimeSpan restartDelay)
     {
         _logger = logger;
         _watching = watching;
+        _fileName = fileName;
+        _arguments = arguments;
+        _restartDelay = restartDelay;
     }
 
     public void Start(Action<string> onLine)
@@ -61,7 +72,7 @@ public sealed class JournalFollower : IDisposable
                 if (ct.IsCancellationRequested)
                     return;
 
-                _logger.LogWarning("journalctl stopped unexpectedly. Restarting it in {Delay} s so {Watching} keep being watched.", RestartDelay.TotalSeconds, _watching);
+                _logger.LogWarning("journalctl stopped unexpectedly. Restarting it in {Delay} s so {Watching} keep being watched.", _restartDelay.TotalSeconds, _watching);
             }
             catch (OperationCanceledException)
             {
@@ -69,12 +80,12 @@ public sealed class JournalFollower : IDisposable
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Failed while watching the system journal for {Watching}. Retrying in {Delay} s.", _watching, RestartDelay.TotalSeconds);
+                _logger.LogError(ex, "Failed while watching the system journal for {Watching}. Retrying in {Delay} s.", _watching, _restartDelay.TotalSeconds);
             }
 
             try
             {
-                await Task.Delay(RestartDelay, ct);
+                await Task.Delay(_restartDelay, ct);
             }
             catch (OperationCanceledException)
             {
@@ -85,13 +96,13 @@ public sealed class JournalFollower : IDisposable
 
     private Process StartJournalctl(CancellationToken ct)
     {
-        var startInfo = new ProcessStartInfo("journalctl")
+        var startInfo = new ProcessStartInfo(_fileName)
         {
             RedirectStandardOutput = true,
             UseShellExecute = false
         };
 
-        foreach (string argument in JournalctlArguments)
+        foreach (string argument in _arguments)
             startInfo.ArgumentList.Add(argument);
 
         lock (_lock)
