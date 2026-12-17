@@ -40,7 +40,7 @@ public sealed class DataDirectoryProtectorTests : IDisposable
 
         await CreateProtector(Path.Combine("%TEMP%", relative)).StartAsync(CancellationToken.None);
 
-        Assert.Equal(Path.Combine(Environment.ExpandEnvironmentVariables("%TEMP%"), relative), _protectedDirectories[1]);
+        Assert.Equal(Path.GetFullPath(Path.Combine(Environment.ExpandEnvironmentVariables("%TEMP%"), relative)), _protectedDirectories[1]);
     }
 
     [Fact]
