@@ -8,6 +8,7 @@ internal sealed class FakeDatabase : IDbContextFactory<SecurityMonitorDbContext>
 {
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
     private readonly DbContextOptions<SecurityMonitorDbContext> _options;
+    private bool _throws;
 
     private FakeDatabase()
     {
@@ -25,7 +26,11 @@ internal sealed class FakeDatabase : IDbContextFactory<SecurityMonitorDbContext>
 
     public static FakeDatabase WithoutTables() => new();
 
-    public SecurityMonitorDbContext CreateDbContext() => new(_options);
+    // Plays the part of a database file that cannot be opened.
+    public static FakeDatabase ThatThrows() => new() { _throws = true };
+
+    public SecurityMonitorDbContext CreateDbContext() =>
+        _throws ? throw new InvalidOperationException("The database cannot be opened") : new(_options);
 
     public void Dispose() => _connection.Dispose();
 }
