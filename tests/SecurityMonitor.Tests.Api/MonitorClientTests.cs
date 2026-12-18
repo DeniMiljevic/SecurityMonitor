@@ -15,7 +15,11 @@ public sealed class MonitorClientTests
     [Fact]
     public async Task GetStatusAsync_ReturnsTheStatusFromThePipe()
     {
-        _monitor.Status = new MonitorStatus("2.0.0.0", new DateTimeOffset(2026, 12, 17, 14, 0, 0, TimeSpan.Zero), IncidentCount: 3);
+        _monitor.Status = new MonitorStatus(
+            "2.0.0.0",
+            new DateTimeOffset(2026, 12, 17, 14, 0, 0, TimeSpan.Zero),
+            IncidentCount: 3,
+            Problem: new MonitorProblem(new DateTimeOffset(2026, 12, 13, 15, 7, 0, TimeSpan.Zero), "FileNotFoundException: Could not load System.Xml.XDocument"));
 
         MonitorStatus status = await ServeOnceAsync(client => client.GetStatusAsync(CancellationToken.None));
 
