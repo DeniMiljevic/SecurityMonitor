@@ -1,10 +1,16 @@
 import { invoke, isTauri } from '@tauri-apps/api/core'
 import { z } from 'zod'
 
+const problemSchema = z.object({
+  sinceUtc: z.string(),
+  error: z.string(),
+})
+
 const monitorStatusSchema = z.object({
   version: z.string(),
   startedAtUtc: z.string(),
   incidentCount: z.number(),
+  problem: problemSchema.nullish(),
 })
 
 const apiStatusSchema = z.object({
@@ -30,6 +36,7 @@ const incidentsSchema = z.array(incidentSummarySchema)
 export type MonitorStatus = z.infer<typeof monitorStatusSchema>
 export type ApiStatus = z.infer<typeof apiStatusSchema>
 export type IncidentSummary = z.infer<typeof incidentSummarySchema>
+export type Problem = z.infer<typeof problemSchema>
 
 async function fetchJson(path: string): Promise<unknown> {
   const response = await fetch(path)

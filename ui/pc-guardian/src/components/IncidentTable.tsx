@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { getIncidents, type IncidentSummary } from '../api'
-
-const timeFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
+import { timeFormat } from '../timeFormat'
 
 const cellClasses = 'px-4 py-2'
 
