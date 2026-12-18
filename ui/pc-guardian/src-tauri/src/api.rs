@@ -12,25 +12,34 @@ const REQUEST_TIMEOUT: Duration = Duration::from_secs(3);
 
 #[derive(Debug, Deserialize)]
 pub struct ApiStatus {
-    pub monitor: Option<Value>,
+    pub monitor: Option<MonitorStatus>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct MonitorStatus {
+    #[serde(default)]
+    pub problem: Option<Problem>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct Problem {
+    pub error: String,
 }
 
 /// What the dot in the tray shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Health {
     Running,
+    NotReading(String),
     MonitorUnreachable,
     ApiUnreachable(String),
 }
 
 impl Health {
-    pub fn is_running(&self) -> bool {
-        *self == Health::Running
-    }
-
     pub fn describe(&self) -> String {
         match self {
             Health::Running => "monitoring is running".to_string(),
+            Health::NotReading(error) => format!("failed logins cannot be read ({error})"),
             Health::MonitorUnreachable => "the monitoring service cannot be reached".to_string(),
             Health::ApiUnreachable(reason) => format!("the API cannot be reached ({reason})"),
         }
@@ -53,7 +62,10 @@ pub async fn check_health(client: &reqwest::Client) -> Health {
 }
 
 pub fn health_of(status: &ApiStatus) -> Health {
-    match status.monitor {
+    match &status.monitor {
+        Some(MonitorStatus {
+            problem: Some(problem),
+        }) => Health::NotReading(problem.error.clone()),
         Some(_) => Health::Running,
         None => Health::MonitorUnreachable,
     }
@@ -209,6 +221,22 @@ mod tests {
         let status: ApiStatus = serde_json::from_str(json).unwrap();
 
         assert_eq!(health_of(&status), Health::MonitorUnreachable);
+    }
+
+    #[test]
+    fn status_from_the_api_with_a_problem_is_not_reading() {
+        let json = r#"{"service":"SecurityMonitorApi","version":"1.0.0.0","startedAtUtc":"2026-12-11T14:00:00Z",
+                       "monitor":{"version":"1.0.0.0","startedAtUtc":"2026-12-11T13:00:00Z","incidentCount":21,
+                                  "problem":{"sinceUtc":"2026-12-13T15:07:00Z","error":"FileNotFoundException: Could not load System.Xml.XDocument"}}}"#;
+
+        let status: ApiStatus = serde_json::from_str(json).unwrap();
+
+        assert_eq!(
+            health_of(&status),
+            Health::NotReading(
+                "FileNotFoundException: Could not load System.Xml.XDocument".to_string()
+            )
+        );
     }
 
     #[test]

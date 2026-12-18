@@ -1,5 +1,4 @@
-//! The tray icon: opens the window, quits the app and shows a green or red dot for the monitoring status.
-
+//! The tray icon: opens the window, quits the app and shows a green, yellow or red dot for the monitoring status.
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -11,6 +10,7 @@ use crate::api::Health;
 const TRAY_ID: &str = "main";
 const GREEN: [u8; 3] = [34, 197, 94];
 const RED: [u8; 3] = [239, 68, 68];
+const YELLOW: [u8; 3] = [245, 158, 11];
 
 pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let open = MenuItem::with_id(app, "open", "Open PC Guardian", true, None::<&str>)?;
@@ -65,9 +65,17 @@ pub fn show_health(app: &AppHandle, health: &Health) {
         return;
     };
 
-    let color = if health.is_running() { GREEN } else { RED };
+    let color = dot_color(health);
     let _ = tray.set_icon(Some(with_dot(&app_icon(app), color)));
     let _ = tray.set_tooltip(Some(format!("PC Guardian: {}", health.describe())));
+}
+
+fn dot_color(health: &Health) -> [u8; 3] {
+    match health {
+        Health::Running => GREEN,
+        Health::NotReading(_) => YELLOW,
+        Health::MonitorUnreachable | Health::ApiUnreachable(_) => RED,
+    }
 }
 
 fn toggle_autostart(app: &AppHandle, item: &CheckMenuItem<Wry>) {
@@ -156,5 +164,24 @@ mod tests {
 
         assert_eq!(pixel(&dotted, 5, 5), [7, 7, 7, 7]);
         assert_eq!(pixel(&dotted, 60, 5), [7, 7, 7, 7,]);
+    }
+
+    #[test]
+    fn dot_color_is_green_while_monitoring_runs() {
+        assert_eq!(dot_color(&Health::Running), GREEN);
+    }
+
+    #[test]
+    fn dot_color_is_yellow_when_failed_logins_cannot_be_read() {
+        assert_eq!(dot_color(&Health::NotReading("broken".to_string())), YELLOW);
+    }
+
+    #[test]
+    fn dot_color_is_red_when_something_cannot_be_reached() {
+        assert_eq!(dot_color(&Health::MonitorUnreachable), RED);
+        assert_eq!(
+            dot_color(&Health::ApiUnreachable("timeout".to_string())),
+            RED
+        );
     }
 }
