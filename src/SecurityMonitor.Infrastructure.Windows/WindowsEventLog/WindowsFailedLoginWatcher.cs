@@ -6,7 +6,7 @@ using SecurityMonitor.Core.Models;
 
 namespace SecurityMonitor.Infrastructure.Windows.WindowsEventLog;
 
-// Only connects the Security log to FailedLogonXml, which is tested with real entries.
+// Only connects the Security log to FailedLoginXml, which is tested with real entries.
 // Checked by hand: a failed net use shows as an ignored failed logon in the log.
 [ExcludeFromCodeCoverage]
 public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
@@ -77,7 +77,7 @@ public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
             if (record is null)
                 return;
 
-            FailedLoginEvent loginEvent = FailedLogonXml.Parse(record.ToXml());
+            FailedLoginEvent loginEvent = FailedLoginXml.Parse(record.ToXml());
             FailedLoginDetected?.Invoke(this, loginEvent);
         }
         catch (Exception ex)

@@ -4,7 +4,7 @@ using SecurityMonitor.Core.Models;
 
 namespace SecurityMonitor.Infrastructure.Windows.WindowsEventLog;
 
-internal static class FailedLogonXml
+internal static class FailedLoginXml
 {
     private static readonly XNamespace EventNamespace = "http://schemas.microsoft.com/win/2004/08/events/event";
 

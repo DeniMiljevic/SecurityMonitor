@@ -14,6 +14,7 @@ public static class CommonServiceCollectionExtensions
     public static IServiceCollection AddSecurityMonitorCore(this IServiceCollection services, IConfiguration config)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<ProcessingHealth>();
 
         SecurityMonitorOptions monitorOptions = config.GetSection(SecurityMonitorOptions.SectionName).Get<SecurityMonitorOptions>() ?? new SecurityMonitorOptions();
         services.AddSingleton(monitorOptions);
@@ -30,6 +31,7 @@ public static class CommonServiceCollectionExtensions
 
         services.AddHostedService<Worker>();
         services.AddHostedService<RuntimeWatchdog>();
+        services.AddHostedService<SelfCheckWorker>();
 
         return services;
     }
