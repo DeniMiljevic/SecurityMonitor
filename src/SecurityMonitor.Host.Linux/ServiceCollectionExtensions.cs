@@ -24,6 +24,7 @@ internal static class ServiceCollectionExtensions
     private static IServiceCollection AddLinuxServices(this IServiceCollection services, IConfiguration config)
     {
         services.AddSingleton<IFailedLoginWatcher, LinuxFailedLoginWatcher>();
+        services.AddSingleton<IFailedLoginSelfCheck, JournalSelfCheck>();
         services.AddSingleton<IFailedLoginClassifier, LinuxFailedLoginClassifier>();
         services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
 

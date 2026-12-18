@@ -31,6 +31,7 @@ public static class CommonServiceCollectionExtensions
 
         services.AddHostedService<Worker>();
         services.AddHostedService<RuntimeWatchdog>();
+        services.AddHostedService<SelfCheckWorker>();
 
         return services;
     }

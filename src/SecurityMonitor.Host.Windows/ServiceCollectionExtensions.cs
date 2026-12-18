@@ -46,6 +46,7 @@ internal static class ServiceCollectionExtensions
         services.AddHostedService<AgentPipeListener>();
 
         services.AddSingleton<IFailedLoginWatcher, WindowsFailedLoginWatcher>();
+        services.AddSingleton<IFailedLoginSelfCheck, FailedLogonSelfCheck>();
         services.AddSingleton<IFailedLoginClassifier, WindowsFailedLoginClassifier>();
         
         if (WindowsServiceHelpers.IsWindowsService())
