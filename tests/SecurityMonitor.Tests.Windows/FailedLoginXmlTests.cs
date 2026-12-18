@@ -5,12 +5,12 @@ using SecurityMonitor.Tests.Windows.TestData;
 
 namespace SecurityMonitor.Tests.Windows;
 
-public sealed class FailedLogonXmlTests
+public sealed class FailedLoginXmlTests
 {
     [Fact]
     public void Parse_WrongPinOnTheLockScreen_ReadsEveryField()
     {
-        WindowsFailedLoginEvent loginEvent = FailedLogonXml.Parse(FailedLogonRecords.WrongPin);
+        WindowsFailedLoginEvent loginEvent = FailedLoginXml.Parse(FailedLoginRecords.WrongPin);
 
         Assert.Equal(new DateTimeOffset(2026, 1, 10, 15, 7, 13, TimeSpan.Zero).AddTicks(3_584_169), loginEvent.Timestamp);
         Assert.Equal(4625, loginEvent.EventId);
@@ -28,7 +28,7 @@ public sealed class FailedLogonXmlTests
     [Fact]
     public void Parse_NetworkLogon_ReadsEveryField()
     {
-        WindowsFailedLoginEvent loginEvent = FailedLogonXml.Parse(FailedLogonRecords.NetworkLogon);
+        WindowsFailedLoginEvent loginEvent = FailedLoginXml.Parse(FailedLoginRecords.NetworkLogon);
 
         Assert.Equal(new DateTimeOffset(2026, 1, 10, 1, 25, 43, TimeSpan.Zero).AddTicks(9_753_249), loginEvent.Timestamp);
         Assert.Equal(4625, loginEvent.EventId);
@@ -46,47 +46,47 @@ public sealed class FailedLogonXmlTests
     [Fact]
     public void Parse_Time_IsInTheLocalTimeZone()
     {
-        WindowsFailedLoginEvent loginEvent = FailedLogonXml.Parse(FailedLogonRecords.WrongPin);
+        WindowsFailedLoginEvent loginEvent = FailedLoginXml.Parse(FailedLoginRecords.WrongPin);
 
         Assert.Equal(TimeZoneInfo.Local.GetUtcOffset(loginEvent.Timestamp.UtcDateTime), loginEvent.Timestamp.Offset);
     }
 
     [Fact]
     public void Parse_StatusWithoutThePrefix_IsReadAsHex() =>
-        Assert.Equal(0xC0000380, FailedLogonXml.Parse(WrongPinWith("0xc0000380", "c0000380")).FailureSubStatus);
+        Assert.Equal(0xC0000380, FailedLoginXml.Parse(WrongPinWith("0xc0000380", "c0000380")).FailureSubStatus);
 
     [Fact]
     public void Parse_StatusThatIsNotHex_IsZero() =>
-        Assert.Equal(0u, FailedLogonXml.Parse(WrongPinWith("0xc0000380", "0xnothex")).FailureSubStatus);
+        Assert.Equal(0u, FailedLoginXml.Parse(WrongPinWith("0xc0000380", "0xnothex")).FailureSubStatus);
 
     [Fact]
     public void Parse_EmptyValue_IsNull() =>
-        Assert.Null(FailedLogonXml.Parse(WrongPinWith("<Data Name='IpAddress'>127.0.0.1</Data>", "<Data Name='IpAddress'></Data>")).SourceNetworkAddress);
+        Assert.Null(FailedLoginXml.Parse(WrongPinWith("<Data Name='IpAddress'>127.0.0.1</Data>", "<Data Name='IpAddress'></Data>")).SourceNetworkAddress);
 
     [Fact]
     public void Parse_NoLogonType_IsZero() =>
-        Assert.Equal(0, FailedLogonXml.Parse(WrongPinWith("<Data Name='LogonType'>2</Data>", "")).LogonType);
+        Assert.Equal(0, FailedLoginXml.Parse(WrongPinWith("<Data Name='LogonType'>2</Data>", "")).LogonType);
 
     [Fact]
     public void Parse_NoTimeCreated_Throws() =>
-        Assert.Throws<FormatException>(() => FailedLogonXml.Parse(WrongPinWith("<TimeCreated SystemTime='2026-01-10T15:07:13.3584169Z'/>", "")));
+        Assert.Throws<FormatException>(() => FailedLoginXml.Parse(WrongPinWith("<TimeCreated SystemTime='2026-01-10T15:07:13.3584169Z'/>", "")));
 
     [Fact]
     public void Parse_NoSystemTime_Throws() =>
-        Assert.Throws<FormatException>(() => FailedLogonXml.Parse(WrongPinWith("<TimeCreated SystemTime='2026-01-10T15:07:13.3584169Z'/>", "<TimeCreated/>")));
+        Assert.Throws<FormatException>(() => FailedLoginXml.Parse(WrongPinWith("<TimeCreated SystemTime='2026-01-10T15:07:13.3584169Z'/>", "<TimeCreated/>")));
 
     [Fact]
     public void Parse_NoComputer_Throws() =>
-        Assert.Throws<FormatException>(() => FailedLogonXml.Parse(WrongPinWith("<Computer>TEST-PC</Computer>", "")));
+        Assert.Throws<FormatException>(() => FailedLoginXml.Parse(WrongPinWith("<Computer>TEST-PC</Computer>", "")));
 
     [Fact]
     public void Parse_NotXml_Throws() =>
-        Assert.Throws<XmlException>(() => FailedLogonXml.Parse("not an event"));
+        Assert.Throws<XmlException>(() => FailedLoginXml.Parse("not an event"));
 
     // Fails the test when the text to change is not in the entry, so that a typo cannot make it pass.
     private static string WrongPinWith(string original, string replacement)
     {
-        Assert.Contains(original, FailedLogonRecords.WrongPin);
-        return FailedLogonRecords.WrongPin.Replace(original, replacement);
+        Assert.Contains(original, FailedLoginRecords.WrongPin);
+        return FailedLoginRecords.WrongPin.Replace(original, replacement);
     }
 }

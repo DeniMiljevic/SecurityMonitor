@@ -2,9 +2,9 @@
 
 namespace SecurityMonitor.Tests.Windows;
 
-public sealed class FailedLogonSelfCheckTests
+public sealed class FailedLoginSelfCheckTests
 {
     [Fact]
     public void Run_ParserWorks_DoesNotThrow() =>
-        new FailedLogonSelfCheck().Run();
+        new SecurityLogSelfCheck().Run();
 }

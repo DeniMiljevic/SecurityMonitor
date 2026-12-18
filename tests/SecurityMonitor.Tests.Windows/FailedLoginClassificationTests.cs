@@ -6,14 +6,14 @@ using SecurityMonitor.Tests.Windows.TestData;
 namespace SecurityMonitor.Tests.Windows;
 
 // The real entries go through the same parser and classifier as in the service.
-public sealed class FailedLogonClassificationTests
+public sealed class FailedLoginClassificationTests
 {
     private readonly WindowsFailedLoginClassifier _classifier = new();
 
     [Fact]
     public void RealWrongPin_IsAPhysicalPinAttempt()
     {
-        WindowsFailedLoginEvent loginEvent = FailedLogonXml.Parse(FailedLogonRecords.WrongPin);
+        WindowsFailedLoginEvent loginEvent = FailedLoginXml.Parse(FailedLoginRecords.WrongPin);
 
         Assert.True(_classifier.IsPhysicalAttempt(loginEvent));
         Assert.Equal(AuthenticationMethod.Pin, _classifier.GetAuthenticationMethod(loginEvent));
@@ -22,7 +22,7 @@ public sealed class FailedLogonClassificationTests
     [Fact]
     public void RealNetworkLogon_IsIgnored()
     {
-        WindowsFailedLoginEvent loginEvent = FailedLogonXml.Parse(FailedLogonRecords.NetworkLogon);
+        WindowsFailedLoginEvent loginEvent = FailedLoginXml.Parse(FailedLoginRecords.NetworkLogon);
 
         Assert.False(_classifier.IsPhysicalAttempt(loginEvent));
     }
@@ -30,7 +30,7 @@ public sealed class FailedLogonClassificationTests
     [Fact]
     public void WrongPassword_IsAPhysicalPasswordAttempt()
     {
-        WindowsFailedLoginEvent loginEvent = FailedLogonXml.Parse(FailedLogonRecords.WrongPassword);
+        WindowsFailedLoginEvent loginEvent = FailedLoginXml.Parse(FailedLoginRecords.WrongPassword);
 
         Assert.True(_classifier.IsPhysicalAttempt(loginEvent));
         Assert.Equal(AuthenticationMethod.Password, _classifier.GetAuthenticationMethod(loginEvent));
