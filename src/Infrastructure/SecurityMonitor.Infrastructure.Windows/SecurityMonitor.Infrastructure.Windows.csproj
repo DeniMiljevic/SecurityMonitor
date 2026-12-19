@@ -17,7 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-		<InternalsVisibleTo Include="SecurityMonitor.Tests.Windows" />
-	</ItemGroup>
+    <InternalsVisibleTo Include="SecurityMonitor.Tests.Windows" />
+  </ItemGroup>
 
 </Project>
