@@ -5,24 +5,24 @@ namespace SecurityMonitor.Infrastructure.Linux.Journal;
 
 public sealed class JournalFollower : IJournal
 {
-    private static readonly string[] JournalctlArguments = ["--follow", "--lines=0", "--output=json", "SYSLOG_FACILITY=10"];
-
     private readonly ILogger _logger;
     private readonly string _watching;
     private readonly string _fileName;
-    private readonly IReadOnlyList<string> _arguments;
+    private readonly IReadOnlyList<string>? _arguments;
     private readonly TimeSpan _restartDelay;
+    private readonly JournalPosition _position = new();
     private readonly Lock _lock = new();
     private Process? _journalctl;
     private CancellationTokenSource? _cts;
 
     public JournalFollower(ILogger logger, string watching)
-        : this(logger, watching, "journalctl", JournalctlArguments, TimeSpan.FromSeconds(5))
+        : this(logger, watching, "journalctl", null, TimeSpan.FromSeconds(5))
     {
     }
 
-    // Lets a test follow another program and start it again without waiting 5 s.
-    internal JournalFollower(ILogger logger, string watching, string fileName, IReadOnlyList<string> arguments, TimeSpan restartDelay)
+    // Lets a test follow another program with fixed arguments and start it again without waiting 5 s.
+    // Without arguments it follows journalctl, which goes on after the last entry it printed.
+    internal JournalFollower(ILogger logger, string watching, string fileName, IReadOnlyList<string>? arguments, TimeSpan restartDelay)
     {
         _logger = logger;
         _watching = watching;
@@ -102,7 +102,7 @@ public sealed class JournalFollower : IJournal
             UseShellExecute = false
         };
 
-        foreach (string argument in _arguments)
+        foreach (string argument in _arguments ?? _position.JournalctlArguments())
             startInfo.ArgumentList.Add(argument);
 
         lock (_lock)
@@ -116,10 +116,19 @@ public sealed class JournalFollower : IJournal
 
     private async Task ReadLinesAsync(Process journalctl, Action<string> onLine, CancellationToken ct)
     {
+        bool printedEntries = false;
         try
         {
             while (await journalctl.StandardOutput.ReadLineAsync(ct) is { } line)
+            {
                 HandleLine(line, onLine);
+                _position.Remember(line);
+                printedEntries = true;
+            }
+
+            await journalctl.WaitForExitAsync(ct);
+            if (_position.ForgetIfRefused(journalctl.ExitCode, printedEntries))
+                _logger.LogWarning("journalctl could not go on after the last entry. Watching only new {Watching} from now on.", _watching);
         }
         finally
         {
