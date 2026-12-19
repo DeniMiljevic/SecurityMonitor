@@ -1,0 +1,7 @@
+<Project>
+  <!-- Settings shared by every project; MSBuild reads this file before each project file. -->
+  <PropertyGroup>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+</Project>

@@ -2,23 +2,21 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="6.0.4" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+      <PackageReference Include="coverlet.collector" />
+      <PackageReference Include="Microsoft.NET.Test.Sdk" />
+      <PackageReference Include="xunit" />
+      <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Core\SecurityMonitor.Core\SecurityMonitor.Core.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\SecurityMonitor.Infrastructure.Common\SecurityMonitor.Infrastructure.Common.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\SecurityMonitor.Infrastructure.Linux\SecurityMonitor.Infrastructure.Linux.csproj" />
-	  <ProjectReference Include="..\..\src\Infrastructure\SecurityMonitor.Infrastructure.Data\SecurityMonitor.Infrastructure.Data.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\SecurityMonitor.Infrastructure.Data\SecurityMonitor.Infrastructure.Data.csproj" />
     <ProjectReference Include="..\..\src\Hosts\SecurityMonitor.Host.Linux\SecurityMonitor.Host.Linux.csproj" />
   </ItemGroup>
 
