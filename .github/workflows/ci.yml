@@ -104,14 +104,11 @@ jobs:
       - name: Add rustfmt and clippy
         run: rustup component add rustfmt clippy
 
+      # Restores the compiled dependencies; after a change to Cargo.lock it restores the closest older cache.
       - name: Cache cargo
-        uses: actions/cache@v4
+        uses: Swatinem/rust-cache@v2
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ui/pc-guardian/src-tauri/target
-          key: cargo-${{ hashFiles('ui/pc-guardian/src-tauri/Cargo.lock') }}
+          workspaces: ui/pc-guardian/src-tauri -> target
 
       - name: Check formatting
         run: cargo fmt --check
