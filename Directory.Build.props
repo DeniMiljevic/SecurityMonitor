@@ -5,8 +5,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <!-- The analyzers read the complexity threshold from this file. -->
+  <!-- The analyzers read the complexity threshold from this file; Visible="false" keeps it out of every project in Solution Explorer. -->
   <ItemGroup>
-    <AdditionalFiles Include="$(MSBuildThisFileDirectory)CodeMetricsConfig.txt" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)CodeMetricsConfig.txt" Visible="false" />
   </ItemGroup>
 </Project>
