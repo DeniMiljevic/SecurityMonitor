@@ -2,8 +2,6 @@
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>dotnet-SecurityMonitor.Host.Linux-b7989812-be1f-42ae-b79f-64b7a3c21af0</UserSecretsId>
   </PropertyGroup>
 
