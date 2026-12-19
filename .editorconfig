@@ -1,0 +1,5 @@
+root = true
+
+[*.cs]
+# Methods too complex to read and test in one go; the threshold is in CodeMetricsConfig.txt.
+dotnet_diagnostic.CA1502.severity = warning
