@@ -19,9 +19,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $Programs = @{
-    Host  = @{ Project = 'src\SecurityMonitor.Host.Windows';  InstallDir = 'C:\Program Files\SecurityMonitor';      Process = 'SecurityMonitor.Host.Windows' }
-    Api   = @{ Project = 'src\SecurityMonitor.Api';           InstallDir = 'C:\Program Files\SecurityMonitorApi';   Process = 'SecurityMonitor.Api' }
-    Agent = @{ Project = 'src\SecurityMonitor.Agent.Windows'; InstallDir = 'C:\Program Files\SecurityMonitorAgent'; Process = 'SecurityMonitor.Agent.Windows' }
+    Host  = @{ Project = 'src\Hosts\SecurityMonitor.Host.Windows';  InstallDir = 'C:\Program Files\SecurityMonitor';      Process = 'SecurityMonitor.Host.Windows' }
+    Api   = @{ Project = 'src\Hosts\SecurityMonitor.Api';           InstallDir = 'C:\Program Files\SecurityMonitorApi';   Process = 'SecurityMonitor.Api' }
+    Agent = @{ Project = 'src\Hosts\SecurityMonitor.Agent.Windows'; InstallDir = 'C:\Program Files\SecurityMonitorAgent'; Process = 'SecurityMonitor.Agent.Windows' }
 }
 $AgentTaskPath = '\SecurityMonitor\'
 $AgentTaskName = 'SecurityMonitor Agent'

@@ -16,7 +16,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
-		<ProjectReference Include="..\..\src\SecurityMonitor.Api\SecurityMonitor.Api.csproj" />
+		<ProjectReference Include="..\..\src\Hosts\SecurityMonitor.Api\SecurityMonitor.Api.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
