@@ -313,6 +313,8 @@ The folders follow the direction of the dependencies: `Hosts` use `Infrastructur
 
 `SecurityMonitor.Linux.slnf` is a solution filter with only the projects that build on Linux.
 
+`Directory.Build.props` holds the settings every project shares (nullable reference types and implicit usings), and `Directory.Packages.props` holds the one version of each NuGet package (Central Package Management): the project files name their packages without a version, so two projects cannot end up with different versions of the same package. To update a package, change its version there.
+
 ## Configuration
 
 `appsettings.json` (next to the program) holds the defaults that are the same for everyone:
