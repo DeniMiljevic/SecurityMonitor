@@ -18,5 +18,9 @@ export default defineConfig([
     languageOptions: {
       globals: globals.browser,
     },
+    rules: {
+      // Functions too complex to read and test in one go.
+      complexity: ['warn', 10],
+    },
   },
 ])

@@ -315,6 +315,8 @@ The folders follow the direction of the dependencies: `Hosts` use `Infrastructur
 
 `Directory.Build.props` holds the settings every project shares (nullable reference types and implicit usings), and `Directory.Packages.props` holds the one version of each NuGet package (Central Package Management): the project files name their packages without a version, so two projects cannot end up with different versions of the same package. To update a package, change its version there.
 
+The build warns about functions that are too complex to read and test in one go: above a cyclomatic complexity of 10 for C# (rule CA1502, enabled in `.editorconfig`, threshold in `CodeMetricsConfig.txt`) and the dashboard (ESLint `complexity`), and above a cognitive complexity of 10 for the desktop app (clippy `cognitive_complexity`, threshold in `clippy.toml`; CI turns this warning into an error). Every function is below these limits; a new one that is not gets a warning, and the usual fix is to move a part of it into a helper.
+
 ## Configuration
 
 `appsettings.json` (next to the program) holds the defaults that are the same for everyone:

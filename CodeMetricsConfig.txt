@@ -1,0 +1,2 @@
+# Cyclomatic complexity above which CA1502 warns about a method.
+CA1502(Method): 10
