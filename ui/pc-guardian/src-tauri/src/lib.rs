@@ -14,6 +14,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(
             tauri_plugin_autostart::Builder::new()
+                // The name of the entry under HKCU\Software\Microsoft\Windows\CurrentVersion\Run; Task Manager shows the
+                // name of the .exe instead. Fixed, so that renaming the product updates this entry instead of adding one.
                 .app_name("PC Guardian")
                 .args([MINIMIZED_FLAG])
                 .build(),
