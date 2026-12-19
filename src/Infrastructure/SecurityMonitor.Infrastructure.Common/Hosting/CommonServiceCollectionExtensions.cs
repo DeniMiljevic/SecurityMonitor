@@ -6,6 +6,7 @@ using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Core.Services;
 using SecurityMonitor.Infrastructure.Common.Notifications;
 using SecurityMonitor.Infrastructure.Common.Storage;
+using SecurityMonitor.Infrastructure.Common.Workers;
 
 namespace SecurityMonitor.Infrastructure.Common.Hosting;
 

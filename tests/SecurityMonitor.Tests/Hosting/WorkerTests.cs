@@ -5,6 +5,7 @@ using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Core.Services;
 using SecurityMonitor.Infrastructure.Common.Hosting;
 using SecurityMonitor.Infrastructure.Common.Notifications;
+using SecurityMonitor.Infrastructure.Common.Workers;
 using SecurityMonitor.Tests.Fakes;
 using SecurityMonitor.Tests.TestData;
 

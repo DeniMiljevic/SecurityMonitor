@@ -2,8 +2,9 @@
 using Microsoft.Extensions.Logging;
 using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Core.Services;
+using SecurityMonitor.Infrastructure.Common.Hosting;
 
-namespace SecurityMonitor.Infrastructure.Common.Hosting;
+namespace SecurityMonitor.Infrastructure.Common.Workers;
 
 // Runs the self-check at startup and every 10 minutes. A check that fails after one has passed means the
 // reader broke while the process ran, as after the .NET update on 13 December, so the process exits and

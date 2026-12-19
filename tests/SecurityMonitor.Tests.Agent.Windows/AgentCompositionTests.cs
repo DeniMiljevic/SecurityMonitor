@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Hosting;
 using SecurityMonitor.Agent.Windows;
 using SecurityMonitor.Agent.Windows.Workers;
-using SecurityMonitor.Infrastructure.Common.Hosting;
+using SecurityMonitor.Infrastructure.Common.Workers;
 using GenericHost = Microsoft.Extensions.Hosting.Host;
 
 namespace SecurityMonitor.Tests.Agent.Windows;

@@ -2,7 +2,7 @@ using SecurityMonitor.Api.Endpoints;
 using SecurityMonitor.Api.Monitor;
 using SecurityMonitor.Api.Security;
 using SecurityMonitor.Contracts.Monitor;
-using SecurityMonitor.Infrastructure.Common.Hosting;
+using SecurityMonitor.Infrastructure.Common.Workers;
 
 var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 {

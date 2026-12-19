@@ -3,8 +3,9 @@ using Microsoft.Extensions.Logging;
 using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Core.Models;
 using SecurityMonitor.Core.Services;
+using SecurityMonitor.Infrastructure.Common.Hosting;
 
-namespace SecurityMonitor.Infrastructure.Common.Hosting;
+namespace SecurityMonitor.Infrastructure.Common.Workers;
 
 public sealed class Worker : BackgroundService
 {
