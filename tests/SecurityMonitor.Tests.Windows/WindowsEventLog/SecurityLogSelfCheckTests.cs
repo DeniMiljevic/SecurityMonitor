@@ -2,7 +2,7 @@
 
 namespace SecurityMonitor.Tests.Windows.WindowsEventLog;
 
-public sealed class FailedLoginSelfCheckTests
+public sealed class SecurityLogSelfCheckTests
 {
     [Fact]
     public void Run_ParserWorks_DoesNotThrow() =>
