@@ -2,7 +2,7 @@
 using SecurityMonitor.Api.Monitor;
 using SecurityMonitor.Tests.Api.Fakes;
 
-namespace SecurityMonitor.Tests.Api;
+namespace SecurityMonitor.Tests.Api.Monitor;
 
 public sealed class MonitorReachabilityTests
 {

@@ -2,7 +2,7 @@
 using SecurityMonitor.Contracts.Monitor;
 using SecurityMonitor.Tests.Api.Fakes;
 
-namespace SecurityMonitor.Tests.Api;
+namespace SecurityMonitor.Tests.Api.Endpoints;
 
 public sealed class IncidentEndpointTests : IDisposable
 {

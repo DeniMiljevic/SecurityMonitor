@@ -3,7 +3,7 @@ using Microsoft.Extensions.Hosting;
 using SecurityMonitor.Infrastructure.Common.Workers;
 using SecurityMonitor.Tests.Api.Fakes;
 
-namespace SecurityMonitor.Tests.Api;
+namespace SecurityMonitor.Tests.Api.Hosting;
 
 public sealed class ApiCompositionTests
 {

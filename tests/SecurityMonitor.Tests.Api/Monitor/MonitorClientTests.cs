@@ -5,7 +5,7 @@ using SecurityMonitor.Contracts.Monitor;
 using SecurityMonitor.Tests.Api.Fakes;
 using StreamJsonRpc;
 
-namespace SecurityMonitor.Tests.Api;
+namespace SecurityMonitor.Tests.Api.Monitor;
 
 public sealed class MonitorClientTests
 {

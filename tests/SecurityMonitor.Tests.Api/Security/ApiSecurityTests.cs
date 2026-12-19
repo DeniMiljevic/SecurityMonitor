@@ -1,7 +1,7 @@
 ﻿using System.Net;
 using SecurityMonitor.Tests.Api.Fakes;
 
-namespace SecurityMonitor.Tests.Api;
+namespace SecurityMonitor.Tests.Api.Security;
 
 public sealed class ApiSecurityTests : IDisposable
 {
