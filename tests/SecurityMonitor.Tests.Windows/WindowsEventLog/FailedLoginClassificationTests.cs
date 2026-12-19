@@ -3,7 +3,7 @@ using SecurityMonitor.Core.Services;
 using SecurityMonitor.Infrastructure.Windows.WindowsEventLog;
 using SecurityMonitor.Tests.Windows.TestData;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.WindowsEventLog;
 
 // The real entries go through the same parser and classifier as in the service.
 public sealed class FailedLoginClassificationTests

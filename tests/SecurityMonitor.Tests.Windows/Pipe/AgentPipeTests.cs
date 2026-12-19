@@ -7,7 +7,7 @@ using SecurityMonitor.Host.Windows.Workers;
 using SecurityMonitor.Tests.Windows.Fakes;
 using StreamJsonRpc;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.Pipe;
 
 public sealed class AgentPipeTests
 {

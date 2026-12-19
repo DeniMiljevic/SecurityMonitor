@@ -7,7 +7,7 @@ using SecurityMonitor.Infrastructure.Data.Entities;
 using SecurityMonitor.Infrastructure.Data.Queries;
 using SecurityMonitor.Tests.Windows.Fakes;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.Pipe;
 
 // The services that answer on the two pipes, over a real database.
 public sealed class MonitorServiceTests : IDisposable

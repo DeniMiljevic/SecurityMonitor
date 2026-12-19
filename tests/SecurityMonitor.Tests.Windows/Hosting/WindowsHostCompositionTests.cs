@@ -6,7 +6,7 @@ using SecurityMonitor.Host.Windows.Workers;
 using SecurityMonitor.Infrastructure.Common.Workers;
 using GenericHost = Microsoft.Extensions.Hosting.Host;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.Hosting;
 
 public class WindowsHostCompositionTests
 {

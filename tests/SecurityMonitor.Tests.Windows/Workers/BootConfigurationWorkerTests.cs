@@ -4,7 +4,7 @@ using SecurityMonitor.Host.Windows.Workers;
 using SecurityMonitor.Infrastructure.Common.Notifications;
 using SecurityMonitor.Tests.Windows.Fakes;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.Workers;
 
 public sealed class BootConfigurationWorkerTests
 {

@@ -1,6 +1,6 @@
 ﻿using SecurityMonitor.Infrastructure.Windows.WindowsEventLog;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.WindowsEventLog;
 
 public sealed class FailedLoginSelfCheckTests
 {

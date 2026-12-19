@@ -4,7 +4,7 @@ using SecurityMonitor.Core.Configuration;
 using SecurityMonitor.Host.Windows.Workers;
 using SecurityMonitor.Tests.Windows.Fakes;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.Workers;
 
 public sealed class DataDirectoryProtectorTests : IDisposable
 {

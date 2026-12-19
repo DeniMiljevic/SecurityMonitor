@@ -2,7 +2,7 @@
 using System.Security.Principal;
 using SecurityMonitor.Infrastructure.Windows.Security;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.Security;
 
 public sealed class RestrictedFileTests
 {

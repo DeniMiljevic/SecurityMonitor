@@ -5,7 +5,7 @@ using SecurityMonitor.Core.Models;
 using SecurityMonitor.Host.Windows.Agents;
 using SecurityMonitor.Tests.Windows.Fakes;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.Agents;
 
 public sealed class AgentWebcamCaptureTests
 {

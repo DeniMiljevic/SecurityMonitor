@@ -5,7 +5,7 @@ using StreamJsonRpc;
 using StreamJsonRpc.Protocol;
 using StreamJsonRpc.Reflection;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.Pipe;
 
 public sealed class LimitedMessageHandlerTests
 {

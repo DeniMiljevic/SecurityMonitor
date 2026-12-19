@@ -3,7 +3,7 @@ using SecurityMonitor.Core.Models;
 using SecurityMonitor.Infrastructure.Windows.Webcam;
 using SecurityMonitor.Tests.Windows.Fakes;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.Webcam;
 
 public sealed class WindowsWebcamCaptureTests
 {

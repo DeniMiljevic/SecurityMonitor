@@ -7,7 +7,7 @@ using SecurityMonitor.Tests.Windows.Fakes;
 using SecurityMonitor.Tests.Windows.Support;
 using StreamJsonRpc;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.Pipe;
 
 public sealed class MonitorPipeTests
 {

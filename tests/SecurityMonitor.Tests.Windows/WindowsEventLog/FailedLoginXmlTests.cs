@@ -3,7 +3,7 @@ using SecurityMonitor.Core.Models;
 using SecurityMonitor.Infrastructure.Windows.WindowsEventLog;
 using SecurityMonitor.Tests.Windows.TestData;
 
-namespace SecurityMonitor.Tests.Windows;
+namespace SecurityMonitor.Tests.Windows.WindowsEventLog;
 
 public sealed class FailedLoginXmlTests
 {
