@@ -4,7 +4,7 @@ using SecurityMonitor.Agent.Windows.Pipe;
 using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Tests.Agent.Windows.Fakes;
 
-namespace SecurityMonitor.Tests.Agent.Windows;
+namespace SecurityMonitor.Tests.Agent.Windows.Notifications;
 
 public sealed class AwayNotifierTests
 {

@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.Logging.Abstractions;
 using SecurityMonitor.Agent.Windows.Notifications;
 
-namespace SecurityMonitor.Tests.Agent.Windows;
+namespace SecurityMonitor.Tests.Agent.Windows.Notifications;
 
 public sealed class FileReportedUntilStoreTests : IDisposable
 {

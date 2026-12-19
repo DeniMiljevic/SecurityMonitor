@@ -7,7 +7,7 @@ using SecurityMonitor.Agent.Windows.Workers;
 using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Tests.Agent.Windows.Fakes;
 
-namespace SecurityMonitor.Tests.Agent.Windows;
+namespace SecurityMonitor.Tests.Agent.Windows.Workers;
 
 public sealed class MonitorConnectorTests
 {

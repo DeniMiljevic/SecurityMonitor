@@ -1,7 +1,7 @@
 ﻿using SecurityMonitor.Agent.Windows.Notifications;
 using Windows.Data.Xml.Dom;
 
-namespace SecurityMonitor.Tests.Agent.Windows;
+namespace SecurityMonitor.Tests.Agent.Windows.Notifications;
 
 public sealed class ToastNotifierTests
 {
