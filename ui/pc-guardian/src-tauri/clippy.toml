@@ -1,0 +1,2 @@
+# Cognitive complexity above which clippy warns about a function; CI turns the warning into an error.
+cognitive-complexity-threshold = 10

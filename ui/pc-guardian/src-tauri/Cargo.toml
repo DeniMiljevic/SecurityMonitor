@@ -26,3 +26,7 @@ tauri-plugin-log = "2"
 reqwest = { version = "0.13", default-features = false, features = ["json"] }
 tokio = { version = "1", features = ["time"] }
 tauri-plugin-autostart = "2"
+
+[lints.clippy]
+# Functions too complex to read and test in one go; the threshold is in clippy.toml.
+cognitive_complexity = "warn"
