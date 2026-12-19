@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace SecurityMonitor.Infrastructure.Common.Hosting;
+namespace SecurityMonitor.Infrastructure.Common.Workers;
 
 // A .NET update installs the new runtime and deletes the old one, even while this process still runs
 // on it. What is already loaded keeps working, but anything loaded later is missing, for example the

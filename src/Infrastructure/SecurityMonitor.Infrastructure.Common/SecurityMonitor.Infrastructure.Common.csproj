@@ -19,7 +19,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\SecurityMonitor.Core\SecurityMonitor.Core.csproj" />
+    <ProjectReference Include="..\..\Core\SecurityMonitor.Core\SecurityMonitor.Core.csproj" />
   </ItemGroup>
 
 </Project>

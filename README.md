@@ -258,29 +258,33 @@ These are platform limits or known gaps, not hidden bugs:
 
 ```
 src/
-  SecurityMonitor.Core                    Models, interfaces, classifiers, policies, monitors.
-                                          No OS-specific code, fully unit tested.
-  SecurityMonitor.Infrastructure.Common   Shared hosting (Worker, DI), file evidence storage,
-                                          Telegram notifier, UEFI boot entry decoding and
-                                          boot order check.
-  SecurityMonitor.Infrastructure.Data     SQLite incident index (EF Core, migrations applied at start),
-                                          incident queries.
-  SecurityMonitor.Infrastructure.Windows  Event log watcher, MediaCapture webcam, UEFI variable
-                                          reader (P/Invoke), file and pipe permissions (ACLs),
-                                          Windows accounts and sessions.
-  SecurityMonitor.Infrastructure.Linux    Journal follower and parser, EFI BootNext switcher.
-  SecurityMonitor.Contracts               What may be asked over the named pipes: Monitor/ (the API
-                                          asks the monitoring service) and Agent/ (the monitoring
-                                          service asks the agent for a photo, the agent
-                                          asks for a summary of incidents). No dependencies.
-  SecurityMonitor.Host.Windows            Windows Service (Generic Host, Serilog, boot order check,
-                                          API token, named pipe servers, agent registry).
-  SecurityMonitor.Agent.Windows           Agent in the user's session: connects to the monitoring
-                                          service, takes a photo when asked and shows a
-                                          notification about incidents after unlocking.
-  SecurityMonitor.Host.Linux              Linux systemd service (Generic Host, Serilog, dual boot).
-  SecurityMonitor.Api                     Read-only local API (ASP.NET Core minimal APIs), its own
-                                          Windows Service, named pipe client.
+  Core/
+    SecurityMonitor.Core                    Models, interfaces, classifiers, policies, monitors.
+                                            No OS-specific code, fully unit tested.
+    SecurityMonitor.Contracts               What may be asked over the named pipes: Monitor/ (the API
+                                            asks the monitoring service) and Agent/ (the monitoring
+                                            service asks the agent for a photo, the agent
+                                            asks for a summary of incidents). No dependencies.
+  Hosts/
+    SecurityMonitor.Host.Windows            Windows Service (Generic Host, Serilog, boot order check,
+                                            API token, named pipe servers, agent registry).
+    SecurityMonitor.Agent.Windows           Agent in the user's session: connects to the monitoring
+                                            service, takes a photo when asked and shows a
+                                            notification about incidents after unlocking.
+    SecurityMonitor.Host.Linux              Linux systemd service (Generic Host, Serilog, dual boot).
+    SecurityMonitor.Api                     Read-only local API (ASP.NET Core minimal APIs), its own
+                                            Windows Service, named pipe client.
+  Infrastructure/
+    SecurityMonitor.Infrastructure.Common   Shared DI and workers (failed logins, runtime watchdog,
+                                            self-check), processing health, file evidence storage,
+                                            Telegram notifier, UEFI boot entry decoding and
+                                            boot order check.
+    SecurityMonitor.Infrastructure.Data     SQLite incident index (EF Core, migrations applied at start),
+                                            incident queries.
+    SecurityMonitor.Infrastructure.Windows  Event log watcher, MediaCapture webcam, UEFI variable
+                                            reader (P/Invoke), file and pipe permissions (ACLs),
+                                            Windows accounts and sessions.
+    SecurityMonitor.Infrastructure.Linux    Journal follower and parser, EFI BootNext switcher.
 tests/
   SecurityMonitor.Tests                   xUnit tests with fake camera, ffmpeg, storage, notifier,
                                           boot switcher, command runner, UEFI variables and an
@@ -305,7 +309,7 @@ ui/pc-guardian/                           Dashboard: React, TypeScript, Vite, Ta
                                           check and test the dashboard.
 ```
 
-All dependencies point towards `Core`; the API knows only `Contracts`, and the dashboard knows only the API. The decision logic is tested without real failed logins, a webcam, the event log, the journal, firmware or a network connection. For example, the boot switcher tests check that DryRun never calls `efibootmgr --bootnext` and that a failed reboot clears BootNext again.
+The folders follow the direction of the dependencies: `Hosts` use `Infrastructure`, and both use `Core`, which uses nothing else in the solution. The API knows `Contracts` and, only for its runtime watchdog, `Infrastructure.Common`; the dashboard knows only the API. The decision logic is tested without real failed logins, a webcam, the event log, the journal, firmware or a network connection. For example, the boot switcher tests check that DryRun never calls `efibootmgr --bootnext` and that a failed reboot clears BootNext again.
 
 `SecurityMonitor.Linux.slnf` is a solution filter with only the projects that build on Linux.
 
@@ -551,7 +555,7 @@ sudo nano /etc/securitymonitor/secrets.json
 sudo chmod 600 /etc/securitymonitor/secrets.json
 
 # publish and install
-dotnet publish src/SecurityMonitor.Host.Linux -c Release -o ./publish
+dotnet publish src/Hosts/SecurityMonitor.Host.Linux -c Release -o ./publish
 sudo mkdir -p /opt/securitymonitor /var/lib/securitymonitor /var/log/securitymonitor
 sudo cp -r ./publish/. /opt/securitymonitor/
 

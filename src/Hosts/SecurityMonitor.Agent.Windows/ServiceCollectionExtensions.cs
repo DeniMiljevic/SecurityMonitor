@@ -4,7 +4,7 @@ using SecurityMonitor.Agent.Windows.Sessions;
 using SecurityMonitor.Agent.Windows.Workers;
 using SecurityMonitor.Contracts.Agent;
 using SecurityMonitor.Core.Interfaces;
-using SecurityMonitor.Infrastructure.Common.Hosting;
+using SecurityMonitor.Infrastructure.Common.Workers;
 using SecurityMonitor.Infrastructure.Windows.Webcam;
 using Serilog;
 

@@ -1,6 +1,6 @@
 ﻿using System.Collections.Concurrent;
-using Microsoft.Extensions.Logging;
 using SecurityMonitor.Infrastructure.Common.Hosting;
+using SecurityMonitor.Infrastructure.Common.Workers;
 using SecurityMonitor.Tests.Fakes;
 
 namespace SecurityMonitor.Tests.Hosting;

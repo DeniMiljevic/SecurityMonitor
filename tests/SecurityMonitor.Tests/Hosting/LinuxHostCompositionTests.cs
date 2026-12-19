@@ -2,7 +2,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using SecurityMonitor.Host.Linux;
-using SecurityMonitor.Infrastructure.Common.Hosting;
+using SecurityMonitor.Infrastructure.Common.Workers;
 using GenericHost = Microsoft.Extensions.Hosting.Host;
 
 namespace SecurityMonitor.Tests;

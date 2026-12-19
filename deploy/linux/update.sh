@@ -25,7 +25,7 @@ dotnet test SecurityMonitor.Linux.slnf --nologo --verbosity quiet
 
 echo "==> Publishing"
 rm -rf ./publish
-dotnet publish src/SecurityMonitor.Host.Linux -c Release -o ./publish --nologo --verbosity quiet
+dotnet publish src/Hosts/SecurityMonitor.Host.Linux -c Release -o ./publish --nologo --verbosity quiet
 
 echo "==> Stopping the service"
 sudo systemctl stop "$SERVICE"
