@@ -77,7 +77,7 @@ flowchart LR
 
 1. **Detection.**
    - Windows: subscribes to new **Event ID 4625** ("An account failed to log on") entries in the Security log.
-   - Linux: follows the system journal (`journalctl --follow`, auth facility) and reads `pam_unix(...:auth): authentication failure` entries. If `journalctl` stops, it is started again automatically.
+   - Linux: follows the system journal (`journalctl --follow`, auth facility) and reads `pam_unix(...:auth): authentication failure` entries. If `journalctl` stops, it is started again after 5 s and goes on after the last entry it read (the journal cursor), so the entries written in between are read too, only later.
 2. **Classification.** Only attempts made at the keyboard count:
    - Windows: Logon Type **2** (Interactive), **7** (Unlock) or **11** (CachedInteractive) from a local address. The Sub Status tells a wrong **PIN** (`0xC0000380`) from a wrong **password** (`0xC000006A`).
    - Linux: the login screen (`lightdm`) and the lock screen (`cinnamon-screensaver`) with no remote host.
@@ -250,7 +250,7 @@ These are platform limits or known gaps, not hidden bugs:
 - **Windows: incidents saved before the database was added** have evidence folders but no row in the database, so the API does not list them.
 - **Linux: webcam capture** is implemented with `ffmpeg` and unit tested, but has not yet been verified with a real webcam.
 - **Linux: other desktops.** Service names are those of Linux Mint Cinnamon (`lightdm`, `cinnamon-screensaver`). Another display manager or screen locker needs its name added.
-- **Linux: if `journalctl` crashes**, it is restarted after 5 s and entries written during that gap are not seen.
+- **Linux: while the service is not running** (stopped, restarting or being updated), failed logins are not read later: it remembers its place in the journal only while it runs. A crash of `journalctl` alone misses nothing.
 - **The login gate is not a hard security boundary on its own.** Choosing Windows in the GRUB menu or the firmware boot menu, or booting from USB, skips Linux. Close these with a GRUB password (see [Hardening the boot](#hardening-the-boot-grub-password)), a firmware (BIOS) admin password, a disabled boot menu / USB boot, and BitLocker for the Windows data. Someone who can open the case can always reset the firmware.
 - Evidence, the database and secrets are not encrypted at rest. Access is limited to administrators (Windows) and root (Linux), but anyone with those rights, or with the disk in another computer, can read them. BitLocker or LUKS covers the second case.
 
