@@ -10,7 +10,7 @@ public sealed class LinuxFailedLoginWatcher : IFailedLoginWatcher
     private readonly IJournal _journal;
     private readonly bool _isRoot;
 
-    public LinuxFailedLoginWatcher(ILogger<LinuxFailedLoginWatcher> logger)
+    public LinuxFailedLoginWatcher(ILogger<LinuxFailedLoginWatcher> logger, IMonitorStateStore state)
         : this(logger, new JournalFollower(logger, "Failed logins"), Environment.IsPrivilegedProcess)
     {
     }
