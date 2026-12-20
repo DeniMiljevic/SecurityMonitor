@@ -5,8 +5,8 @@ namespace SecurityMonitor.Tests.Windows.WindowsEventLog;
 public sealed class SecurityLogPositionTests
 {
     [Fact]
-    public void QueryAfter_ReadsOnlyLaterFailedLogons() =>
-        Assert.Equal("*[System[(EventID=4625) and (EventRecordID>18234)]]", SecurityLogPosition.QueryAfter(18234));
+    public void QueryFor_FindsTheFailedLogonWithTheRecordNumber() =>
+    Assert.Equal("*[System[(EventID=4625) and (EventRecordID=18234)]]", SecurityLogPosition.QueryFor(18234));
 
     [Fact]
     public void Choose_FirstStart_StartsAfterTheNewest() =>

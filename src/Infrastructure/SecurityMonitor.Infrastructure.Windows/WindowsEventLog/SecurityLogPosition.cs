@@ -6,8 +6,10 @@ namespace SecurityMonitor.Infrastructure.Windows.WindowsEventLog;
 // so the ones written while the service was not running are read when it starts again.
 internal static class SecurityLogPosition
 {
-    public static string QueryAfter(long recordId) =>
-        string.Create(CultureInfo.InvariantCulture, $"*[System[(EventID=4625) and (EventRecordID>{recordId})]]");
+    // Finds the failed logon with the given record number. Only a one-off query may filter on EventRecordID: a watcher
+    // with it in its query never gets new entries (tried by hand on 20 December).
+    public static string QueryFor(long recordId) =>
+        string.Create(CultureInfo.InvariantCulture, $"*[System[(EventID=4625) and (EventRecordID={recordId})]]");
 
     // saved: the record number of the last failed logon read before, if any.
     // newest: the record number of the newest failed logon in the log now, if any.

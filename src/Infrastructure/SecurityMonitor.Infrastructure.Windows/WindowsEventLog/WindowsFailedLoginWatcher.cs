@@ -8,8 +8,8 @@ using SecurityMonitor.Core.Models;
 namespace SecurityMonitor.Infrastructure.Windows.WindowsEventLog;
 
 // Only connects the Security log to FailedLoginXml and SecurityLogPosition, which are tested.
-// Checked by hand: a failed net use shows as an ignored failed logon in the log, and a wrong PIN typed
-// while the service was stopped is read when it starts again.
+// Checked by hand: a failed net use shows as an ignored failed logon in the log, a wrong PIN typed while the
+// service was stopped is read when it starts again, and new wrong PINs keep coming after that.
 [ExcludeFromCodeCoverage]
 public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
 {
@@ -81,11 +81,16 @@ public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
         return newest?.RecordId;
     }
 
-    // Reads the failed logons after the given record that are already in the log, then the new ones as they come.
+    // Reads the failed logons after the bookmark that are already in the log, then the new ones as they come.
+    // Without a bookmark it reads every failed logon in the log.
     private EventLogWatcher Watch(long after)
     {
-        var query = new EventLogQuery(SecurityLogName, PathType.LogName, SecurityLogPosition.QueryAfter(after));
-        var watcher = new EventLogWatcher(query, bookmark: null, readExistingEvents: true);
+        EventBookmark? bookmark = BookmarkOf(after);
+        if (bookmark is null && after != 0)
+            _logger.LogWarning("Record {RecordId} is no longer in the Security log, so every failed logon in it is read", after);
+
+        var query = new EventLogQuery(SecurityLogName, PathType.LogName, FailedLogonQuery);
+        var watcher = new EventLogWatcher(query, bookmark, readExistingEvents: true);
         watcher.EventRecordWritten += OnEventRecordWritten;
 
         try
@@ -100,6 +105,18 @@ public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
 
         _logger.LogInformation("Watching the Security log for failed logons (Event ID 4625) after record {RecordId}", after);
         return watcher;
+    }
+
+    private static EventBookmark? BookmarkOf(long recordId)
+    {
+        if (recordId == 0)
+            return null;
+
+        var query = new EventLogQuery(SecurityLogName, PathType.LogName, SecurityLogPosition.QueryFor(recordId));
+        using var reader = new EventLogReader(query);
+        using EventRecord? record = reader.ReadEvent();
+
+        return record?.Bookmark;
     }
 
     private void OnEventRecordWritten(object? sender, EventRecordWrittenEventArgs e)
