@@ -9,7 +9,7 @@ namespace SecurityMonitor.Tests.Core.Services;
 
 public class FailedLoginMonitorTests
 {
-    private static FailedLoginMonitor CreateMonitor(FakeWebcamCapture webcam, int attempts = 1, FakeEvidenceStorage? storage = null, FakeNotifier? notifier = null, int notificationCooldownMinutes = 0) =>
+    private static FailedLoginMonitor CreateMonitor(FakeWebcamCapture webcam, int attempts = 1, FakeEvidenceStorage? storage = null, FakeNotifier? notifier = null, int notificationCooldownMinutes = 0, DateTimeOffset? startedAt = null) =>
         new(
             new WindowsFailedLoginClassifier(),
             new FailedLoginPolicy(new SecurityMonitorOptions
@@ -22,6 +22,7 @@ public class FailedLoginMonitorTests
             storage ?? FakeEvidenceStorage.Working(),
             notifier ?? FakeNotifier.Working(),
             new NotificationThrottle(TimeSpan.FromMinutes(notificationCooldownMinutes)),
+            new FakeTimeProvider { Now = startedAt ?? TestEvents.BaseTime },
             NullLogger<FailedLoginMonitor>.Instance);
 
     [Fact]
@@ -203,4 +204,30 @@ public class FailedLoginMonitorTests
     public async Task HandleAsync_StopsWhileNotifying_PassesTheStopOn() =>
         await Assert.ThrowsAsync<OperationCanceledException>(
             () => CreateMonitor(FakeWebcamCapture.ThatSucceeds(), notifier: FakeNotifier.ThatIsCanceled()).HandleAsync(TestEvents.PinFailure()));
+
+    [Fact]
+    public async Task HandleAsync_AttemptFromBeforeTheStart_TakesNoPhoto()
+    {
+        var webcam = FakeWebcamCapture.ThatSucceeds();
+        var monitor = CreateMonitor(webcam, startedAt: TestEvents.BaseTime + TimeSpan.FromMinutes(5));
+
+        SecurityIncident? incident = await monitor.HandleAsync(TestEvents.PinFailure());
+
+        Assert.NotNull(incident);
+        Assert.Equal(FailedLoginMonitor.NotRunningReason, incident.Capture.FailureReason);
+        Assert.Equal(0, webcam.CallCount);
+    }
+
+    [Fact]
+    public async Task HandleAsync_AttemptFromBeforeTheStart_IsSavedAndNotified()
+    {
+        var storage = FakeEvidenceStorage.Working();
+        var notifier = FakeNotifier.Working();
+        var monitor = CreateMonitor(FakeWebcamCapture.ThatSucceeds(), storage: storage, notifier: notifier, startedAt: TestEvents.BaseTime + TimeSpan.FromMinutes(5));
+
+        await monitor.HandleAsync(TestEvents.PinFailure());
+
+        Assert.Single(storage.Saved);
+        Assert.Single(notifier.Notified);
+    }
 }

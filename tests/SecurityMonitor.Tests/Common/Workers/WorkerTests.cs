@@ -189,6 +189,7 @@ public class WorkerTests
             _storage,
             new NullNotifier(),
             new NotificationThrottle(TimeSpan.Zero),
+            new FakeTimeProvider { Now = TestEvents.BaseTime },
             NullLogger<FailedLoginMonitor>.Instance);
 
         return new Worker(_watcher, monitor, notifier, _health, _time, _logger);
