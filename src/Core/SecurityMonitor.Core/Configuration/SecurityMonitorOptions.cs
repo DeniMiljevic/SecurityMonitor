@@ -7,4 +7,5 @@ public sealed class SecurityMonitorOptions
     public int AttemptWindowMinutes { get; init; } = 5;
     public int CaptureCooldownMinutes { get; init; } = 0;
     public string EvidenceDirectory { get; init; } = @"%ProgramData%\SecurityMonitor\Evidence";
+    public string StateFile { get; init; } = @"%ProgramData%\SecurityMonitor\monitor-state.json";
 }
