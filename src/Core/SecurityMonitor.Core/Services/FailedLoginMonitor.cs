@@ -6,6 +6,8 @@ namespace SecurityMonitor.Core.Services;
 
 public sealed class FailedLoginMonitor
 {
+    public const string NotRunningReason = "The failed login happened while the service was not running";
+
     private readonly IFailedLoginClassifier _classifier;
     private readonly FailedLoginPolicy _policy;
     private readonly IWebcamCapture _webcam;
@@ -13,6 +15,7 @@ public sealed class FailedLoginMonitor
     private readonly INotifier _notifier;
     private readonly NotificationThrottle _throttle;
     private readonly ILogger<FailedLoginMonitor> _logger;
+    private readonly DateTimeOffset _startedAt;
 
     public FailedLoginMonitor(
         IFailedLoginClassifier classifier,
@@ -21,6 +24,7 @@ public sealed class FailedLoginMonitor
         IEvidenceStorage storage,
         INotifier notifier,
         NotificationThrottle throttle,
+        TimeProvider time,
         ILogger<FailedLoginMonitor> logger)
     {
         _classifier = classifier;
@@ -29,6 +33,7 @@ public sealed class FailedLoginMonitor
         _storage = storage;
         _notifier = notifier;
         _throttle = throttle;
+        _startedAt = time.GetUtcNow();
         _logger = logger;
     }
 
@@ -57,17 +62,7 @@ public sealed class FailedLoginMonitor
 
         _logger.LogWarning("Failed login threshold reached ({Attempts}/{Threshold})", decision.AttemptsInWindow, decision.Threshold);
 
-        _logger.LogInformation("Attempting webcam capture");
-        CaptureResult capture = await CaptureSafelyAsync(ct);
-
-        if (capture.Success)
-        {
-            _logger.LogInformation("Webcam capture succeeded");
-        }
-        else
-        {
-            _logger.LogWarning("Webcam capture failed: {Reason}", capture.FailureReason);
-        }
+        CaptureResult capture = await CaptureUnlessMissedAsync(loginEvent, ct);
 
         var incident = new SecurityIncident(loginEvent, method, decision.AttemptsInWindow, capture);
         await SaveSafelyAsync(incident, ct);
@@ -78,6 +73,25 @@ public sealed class FailedLoginMonitor
             _logger.LogInformation("Notification skipped (cooldown active)");
 
         return incident;
+    }
+
+    private async Task<CaptureResult> CaptureUnlessMissedAsync(FailedLoginEvent loginEvent, CancellationToken ct)
+    {
+        if (loginEvent.Timestamp < _startedAt)
+        {
+            _logger.LogInformation("Taking no photo: the failed login happened while the service was not running");
+            return CaptureResult.Failed(NotRunningReason);
+        }
+
+        _logger.LogInformation("Attempting webcam capture");
+        CaptureResult capture = await CaptureSafelyAsync(ct);
+
+        if (capture.Success)
+            _logger.LogInformation("Webcam capture succeeded");
+        else
+            _logger.LogWarning("Webcam capture failed: {Reason}", capture.FailureReason);
+
+        return capture;
     }
 
     private async Task<CaptureResult> CaptureSafelyAsync(CancellationToken ct)

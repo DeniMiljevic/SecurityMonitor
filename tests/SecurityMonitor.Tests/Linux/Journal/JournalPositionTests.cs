@@ -47,8 +47,7 @@ public sealed class JournalPositionTests
     {
         _position.Remember(Entry);
 
-        _position.Remember(line);
-
+        Assert.Null(_position.Remember(line));
         Assert.Contains("--after-cursor=s=1;i=10", _position.JournalctlArguments());
     }
 
@@ -82,4 +81,12 @@ public sealed class JournalPositionTests
     [Fact]
     public void ForgetIfRefused_NoCursor_HasNothingToForget() =>
         Assert.False(_position.ForgetIfRefused(exitCode: 1, printedEntries: false));
+
+    [Fact]
+    public void JournalctlArguments_SavedCursor_GoesOnAfterIt() =>
+    Assert.Contains("--after-cursor=s=1;i=5", new JournalPosition("s=1;i=5").JournalctlArguments());
+
+    [Fact]
+    public void Remember_EntryWithACursor_ReturnsIt() =>
+        Assert.Equal("s=1;i=10", _position.Remember(Entry));
 }

@@ -28,11 +28,13 @@ public static class CommonServiceCollectionExtensions
         services.AddSingleton<FailedLoginPolicy>();
         services.AddSingleton<FailedLoginMonitor>();
         services.AddSingleton<IEvidenceStorage, FileEvidenceStorage>();
+        services.AddSingleton<IMonitorStateStore, FileMonitorStateStore>();
         services.AddNotifier(telegramOptions);
 
         services.AddHostedService<Worker>();
         services.AddHostedService<RuntimeWatchdog>();
         services.AddHostedService<SelfCheckWorker>();
+        services.AddHostedService<HeartbeatWorker>();
 
         return services;
     }

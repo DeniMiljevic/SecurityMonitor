@@ -10,7 +10,7 @@ public sealed class LinuxSuccessfulLoginWatcher : ISuccessfulLoginWatcher
     private readonly IJournal _journal;
 
     public LinuxSuccessfulLoginWatcher(ILogger<LinuxSuccessfulLoginWatcher> logger)
-        : this(logger, new JournalFollower(logger, "Successful logins"))
+        : this(logger, new JournalFollower(logger, "Successful logins", state: null))
     {
     }
 
