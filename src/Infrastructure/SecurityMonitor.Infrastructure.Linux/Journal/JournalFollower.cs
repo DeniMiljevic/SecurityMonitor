@@ -17,7 +17,7 @@ public sealed class JournalFollower : IJournal
     private Process? _journalctl;
     private CancellationTokenSource? _cts;
 
-    public JournalFollower(ILogger logger, string watching, IMonitorStateStore? state = null)
+    public JournalFollower(ILogger logger, string watching, IMonitorStateStore? state)
         : this(logger, watching, "journalctl", null, TimeSpan.FromSeconds(5), state)
     {
     }

@@ -11,7 +11,7 @@ public sealed class LinuxFailedLoginWatcher : IFailedLoginWatcher
     private readonly bool _isRoot;
 
     public LinuxFailedLoginWatcher(ILogger<LinuxFailedLoginWatcher> logger, IMonitorStateStore state)
-        : this(logger, new JournalFollower(logger, "Failed logins"), Environment.IsPrivilegedProcess)
+        : this(logger, new JournalFollower(logger, "Failed logins", state), Environment.IsPrivilegedProcess)
     {
     }
 
