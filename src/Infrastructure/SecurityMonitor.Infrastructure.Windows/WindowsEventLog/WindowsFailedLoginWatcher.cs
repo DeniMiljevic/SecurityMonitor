@@ -67,6 +67,8 @@ public sealed class WindowsFailedLoginWatcher : IFailedLoginWatcher
         if (logWasCleared)
             _logger.LogWarning("The Security log was cleared since the service last read it, so every failed logon in it is read");
 
+        // Saved at once, so a failed logon written before the next one is read is not skipped after a restart.
+        _state.SaveReadPosition(after.ToString(CultureInfo.InvariantCulture));
         return after;
     }
 
