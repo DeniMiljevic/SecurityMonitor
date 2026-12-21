@@ -5,6 +5,7 @@ using SecurityMonitor.Infrastructure.Common.Hosting;
 using SecurityMonitor.Infrastructure.Linux.Boot;
 using SecurityMonitor.Infrastructure.Linux.Journal;
 using SecurityMonitor.Infrastructure.Linux.Processes;
+using SecurityMonitor.Infrastructure.Linux.Sessions;
 using SecurityMonitor.Infrastructure.Linux.Webcam;
 using Serilog;
 
@@ -26,6 +27,7 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<IFailedLoginWatcher, LinuxFailedLoginWatcher>();
         services.AddSingleton<IFailedLoginSelfCheck, JournalSelfCheck>();
         services.AddSingleton<IFailedLoginClassifier, LinuxFailedLoginClassifier>();
+        services.AddSingleton<ILockedSessionReader, LinuxLockedSessionReader>();
         services.AddSingleton<ICommandRunner, ProcessCommandRunner>();
 
         LinuxWebcamOptions webcam = config.GetSection(LinuxWebcamOptions.SectionName).Get<LinuxWebcamOptions>() ?? new LinuxWebcamOptions();
