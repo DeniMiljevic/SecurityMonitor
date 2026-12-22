@@ -43,8 +43,9 @@ public sealed class TelegramNotifier : INotifier
         FailedLoginEvent e = incident.TriggeringEvent;
         string time = e.Timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
         string capture = incident.Capture.Success ? "photo attached" : $"no photo ({incident.Capture.FailureReason})";
+        string lockedSession = incident.LockedSessionUser is { } user ? $"\n Locked session: {user}" : "";
 
-        return $"\U0001F6A8 Failed login on {e.ComputerName}\n Method: {incident.Method}\n Time: {time}\n Attempts: {incident.AttemptsInWindow}\n Capture: {capture}";
+        return $"\U0001F6A8 Failed login on {e.ComputerName}\n Method: {incident.Method}{lockedSession}\n Time: {time}\n Attempts: {incident.AttemptsInWindow}\n Capture: {capture}";
     }
 
     private async Task SendMessageAsync(string text, CancellationToken ct)
