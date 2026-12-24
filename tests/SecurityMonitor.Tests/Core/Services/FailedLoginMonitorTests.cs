@@ -9,7 +9,14 @@ namespace SecurityMonitor.Tests.Core.Services;
 
 public class FailedLoginMonitorTests
 {
-    private static FailedLoginMonitor CreateMonitor(FakeWebcamCapture webcam, int attempts = 1, FakeEvidenceStorage? storage = null, FakeNotifier? notifier = null, int notificationCooldownMinutes = 0, DateTimeOffset? startedAt = null) =>
+    private static FailedLoginMonitor CreateMonitor(
+        FakeWebcamCapture webcam,
+        int attempts = 1,
+        FakeEvidenceStorage? storage = null,
+        FakeNotifier? notifier = null,
+        int notificationCooldownMinutes = 0,
+        DateTimeOffset? startedAt = null,
+        FakeLockedSessionReader? lockedSession = null) =>
         new(
             new WindowsFailedLoginClassifier(),
             new FailedLoginPolicy(new SecurityMonitorOptions
@@ -19,6 +26,7 @@ public class FailedLoginMonitorTests
                 CaptureCooldownMinutes = 0
             }),
             webcam,
+            lockedSession ?? FakeLockedSessionReader.Nobody(),
             storage ?? FakeEvidenceStorage.Working(),
             notifier ?? FakeNotifier.Working(),
             new NotificationThrottle(TimeSpan.FromMinutes(notificationCooldownMinutes)),
@@ -229,5 +237,39 @@ public class FailedLoginMonitorTests
 
         Assert.Single(storage.Saved);
         Assert.Single(notifier.Notified);
+    }
+
+    [Fact]
+    public async Task HandleAsync_LockedSessionOnTheScreen_NamesItsUser()
+    {
+        var monitor = CreateMonitor(FakeWebcamCapture.ThatSucceeds(), lockedSession: FakeLockedSessionReader.With("milje"));
+
+        SecurityIncident? incident = await monitor.HandleAsync(TestEvents.PinFailure());
+
+        Assert.Equal("milje", incident?.LockedSessionUser);
+    }
+
+    [Fact]
+    public async Task HandleAsync_AttemptFromBeforeTheStart_DoesNotReadTheLockedSession()
+    {
+        var lockedSession = FakeLockedSessionReader.With("milje");
+        var monitor = CreateMonitor(FakeWebcamCapture.ThatSucceeds(), startedAt: TestEvents.BaseTime + TimeSpan.FromMinutes(5), lockedSession: lockedSession);
+
+        SecurityIncident? incident = await monitor.HandleAsync(TestEvents.PinFailure());
+
+        Assert.Null(incident?.LockedSessionUser);
+        Assert.Equal(0, lockedSession.CallCount);
+    }
+
+    [Fact]
+    public async Task HandleAsync_LockedSessionCannotBeRead_StillSavesTheIncident()
+    {
+        var storage = FakeEvidenceStorage.Working();
+        var monitor = CreateMonitor(FakeWebcamCapture.ThatSucceeds(), storage: storage, lockedSession: FakeLockedSessionReader.ThatThrows());
+
+        SecurityIncident? incident = await monitor.HandleAsync(TestEvents.PinFailure());
+
+        Assert.Null(incident?.LockedSessionUser);
+        Assert.Single(storage.Saved);
     }
 }

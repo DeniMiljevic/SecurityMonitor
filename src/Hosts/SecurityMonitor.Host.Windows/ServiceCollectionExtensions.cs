@@ -12,6 +12,7 @@ using SecurityMonitor.Infrastructure.Common.Firmware;
 using SecurityMonitor.Infrastructure.Common.Hosting;
 using SecurityMonitor.Infrastructure.Data.Hosting;
 using SecurityMonitor.Infrastructure.Windows.Firmware;
+using SecurityMonitor.Infrastructure.Windows.Sessions;
 using SecurityMonitor.Infrastructure.Windows.Webcam;
 using SecurityMonitor.Infrastructure.Windows.WindowsEventLog;
 using Serilog;
@@ -48,6 +49,7 @@ internal static class ServiceCollectionExtensions
         services.AddSingleton<IFailedLoginWatcher, WindowsFailedLoginWatcher>();
         services.AddSingleton<IFailedLoginSelfCheck, SecurityLogSelfCheck>();
         services.AddSingleton<IFailedLoginClassifier, WindowsFailedLoginClassifier>();
+        services.AddSingleton<ILockedSessionReader, WindowsLockedSessionReader>();
         
         if (WindowsServiceHelpers.IsWindowsService())
             services.AddSingleton<IWebcamCapture, AgentWebcamCapture>();

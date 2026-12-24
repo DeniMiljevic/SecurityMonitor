@@ -102,6 +102,16 @@ public sealed class FileEvidenceStorageTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveAsync_LockedSessionUser_IsSavedWithTheWindowsDetails()
+    {
+        SecurityIncident incident = Incident(CaptureResult.Failed("No camera found")) with { LockedSessionUser = "milje" };
+
+        JsonElement windows = (await ReadEventAsync(await CreateStorage().SaveAsync(incident))).GetProperty("windows");
+
+        Assert.Equal("milje", windows.GetProperty("lockedSessionUser").GetString());
+    }
+
+    [Fact]
     public async Task SaveAsync_LinuxEvent_SavesTheLinuxDetailsInstead()
     {
         SecurityIncident incident = Incident(CaptureResult.Failed("No camera found"), TestEvents.LinuxFailure(), AuthenticationMethod.Password);
@@ -126,7 +136,7 @@ public sealed class FileEvidenceStorageTests : IDisposable
              "photoFile", "sourceNetworkAddress", "timestamp", "userName", "windows"],
             Names(saved));
         Assert.Equal(
-            ["domain", "eventId", "failureStatus", "failureSubStatus", "logonType", "workstationName"],
+            ["domain", "eventId", "failureStatus", "failureSubStatus", "lockedSessionUser", "logonType", "workstationName"],
             Names(saved.GetProperty("windows")));
     }
 

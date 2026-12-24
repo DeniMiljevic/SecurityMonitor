@@ -36,7 +36,7 @@ internal sealed record EvidenceRecord
             CaptureSucceeded = incident.Capture.Success,
             CaptureFailureReason = incident.Capture.FailureReason,
             PhotoFile = photoFile,
-            Windows = e is WindowsFailedLoginEvent windowsEvent ? WindowsDetails.From(windowsEvent) : null,
+            Windows = e is WindowsFailedLoginEvent windowsEvent ? WindowsDetails.From(windowsEvent, incident.LockedSessionUser) : null,
             Linux = e is LinuxFailedLoginEvent linuxEvent ? LinuxDetails.From(linuxEvent) : null
         };
     }
@@ -50,15 +50,17 @@ internal sealed record WindowsDetails
     public required string FailureStatus { get; init; }
     public required string FailureSubStatus { get; init; }
     public string? WorkstationName { get; init; }
+    public string? LockedSessionUser { get; init; }
 
-    public static WindowsDetails From(WindowsFailedLoginEvent e) => new()
+    public static WindowsDetails From(WindowsFailedLoginEvent e, string? lockedSessionUser) => new()
     {
         EventId = e.EventId,
         LogonType = e.LogonType,
         Domain = e.Domain,
         FailureStatus = $"0x{e.FailureStatus:X8}",
         FailureSubStatus = $"0x{e.FailureSubStatus:X8}",
-        WorkstationName = e.WorkstationName
+        WorkstationName = e.WorkstationName,
+        LockedSessionUser = lockedSessionUser,
     };
 }
 

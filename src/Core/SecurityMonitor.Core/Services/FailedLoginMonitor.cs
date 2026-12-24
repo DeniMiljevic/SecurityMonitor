@@ -11,6 +11,7 @@ public sealed class FailedLoginMonitor
     private readonly IFailedLoginClassifier _classifier;
     private readonly FailedLoginPolicy _policy;
     private readonly IWebcamCapture _webcam;
+    private readonly ILockedSessionReader _lockedSession;
     private readonly IEvidenceStorage _storage;
     private readonly INotifier _notifier;
     private readonly NotificationThrottle _throttle;
@@ -21,6 +22,7 @@ public sealed class FailedLoginMonitor
         IFailedLoginClassifier classifier,
         FailedLoginPolicy policy,
         IWebcamCapture webcam,
+        ILockedSessionReader lockedSession,
         IEvidenceStorage storage,
         INotifier notifier,
         NotificationThrottle throttle,
@@ -30,6 +32,7 @@ public sealed class FailedLoginMonitor
         _classifier = classifier;
         _policy = policy;
         _webcam = webcam;
+        _lockedSession = lockedSession;
         _storage = storage;
         _notifier = notifier;
         _throttle = throttle;
@@ -62,9 +65,10 @@ public sealed class FailedLoginMonitor
 
         _logger.LogWarning("Failed login threshold reached ({Attempts}/{Threshold})", decision.AttemptsInWindow, decision.Threshold);
 
+        string? lockedSessionUser = LockedSessionUserUnlessMissed(loginEvent);
         CaptureResult capture = await CaptureUnlessMissedAsync(loginEvent, ct);
 
-        var incident = new SecurityIncident(loginEvent, method, decision.AttemptsInWindow, capture);
+        var incident = new SecurityIncident(loginEvent, method, decision.AttemptsInWindow, capture, lockedSessionUser);
         await SaveSafelyAsync(incident, ct);
 
         if (_throttle.ShouldNotify(loginEvent.Timestamp))
@@ -75,9 +79,31 @@ public sealed class FailedLoginMonitor
         return incident;
     }
 
+    private bool IsMissed(FailedLoginEvent loginEvent) => loginEvent.Timestamp < _startedAt;
+
+    private string? LockedSessionUserUnlessMissed(FailedLoginEvent loginEvent)
+    {
+        if (IsMissed(loginEvent))
+            return null;
+
+        try
+        {
+            string? user = _lockedSession.LockedSessionUser();
+            if (user is not null)
+                _logger.LogInformation("Locked session on the screen: {User}", user);
+
+            return user;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Could not read the locked session on the screen");
+            return null;
+        }
+    }
+
     private async Task<CaptureResult> CaptureUnlessMissedAsync(FailedLoginEvent loginEvent, CancellationToken ct)
     {
-        if (loginEvent.Timestamp < _startedAt)
+        if (IsMissed(loginEvent))
         {
             _logger.LogInformation("Taking no photo: the failed login happened while the service was not running");
             return CaptureResult.Failed(NotRunningReason);

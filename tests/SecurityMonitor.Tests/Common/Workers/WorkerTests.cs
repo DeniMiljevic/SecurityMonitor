@@ -186,6 +186,7 @@ public class WorkerTests
             classifier,
             new FailedLoginPolicy(new SecurityMonitorOptions { FailedAttemptsBeforeCapture = 1 }),
             webcam ?? FakeWebcamCapture.ThatFails("No camera found"),
+            FakeLockedSessionReader.Nobody(),
             _storage,
             new NullNotifier(),
             new NotificationThrottle(TimeSpan.Zero),
