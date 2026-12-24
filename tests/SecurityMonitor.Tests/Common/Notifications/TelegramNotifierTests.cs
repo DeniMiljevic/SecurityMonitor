@@ -125,6 +125,34 @@ public class TelegramNotifierTests
         Assert.DoesNotContain("Locked session", FormValue(Assert.Single(http.Requests).Body, "text"));
     }
 
+    [Fact]
+    public async Task NotifyAsync_EventWithAUser_NamesIt()
+    {
+        var http = FakeHttpMessageHandler.Working();
+        SecurityIncident incident = Incident(CaptureResult.Failed("No camera found")) with
+        {
+            TriggeringEvent = TestEvents.PinFailure() with { UserName = "milje" }
+        };
+
+        await CreateNotifier(http).NotifyAsync(incident);
+
+        Assert.Contains("User: milje", FormValue(Assert.Single(http.Requests).Body, "text"));
+    }
+
+    [Fact]
+    public async Task NotifyAsync_EventWithoutAUser_LeavesTheLineOut()
+    {
+        var http = FakeHttpMessageHandler.Working();
+        SecurityIncident incident = Incident(CaptureResult.Failed("No camera found")) with
+        {
+            TriggeringEvent = TestEvents.PinFailure() with { UserName = null }
+        };
+
+        await CreateNotifier(http).NotifyAsync(incident);
+
+        Assert.DoesNotContain("User:", FormValue(Assert.Single(http.Requests).Body, "text"));
+    }
+
     private TelegramNotifier CreateNotifier(FakeHttpMessageHandler http) =>
         new(new HttpClient(http), new TelegramOptions { Enabled = true, BotToken = Token, ChatId = ChatId }, _logger);
 
