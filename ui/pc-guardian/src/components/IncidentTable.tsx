@@ -14,6 +14,18 @@ function PhotoCell({ incident }: { incident: IncidentSummary }) {
   )
 }
 
+function UserCell({ incident }: { incident: IncidentSummary }) {
+  if (incident.userName) return incident.userName
+  if (!incident.lockedSessionUser) return '-'
+
+  return (
+    <span title="Windows wrote no user name; this is who was signed in in the locked session on the screen">
+      {incident.lockedSessionUser}
+      <span className="ml-1 text-slate-500 dark:text-slate-400">· locked session</span>
+    </span>
+  )
+}
+
 function IncidentTable() {
   const { data, error, isPending } = useQuery({
     queryKey: ['incidents'],
@@ -47,7 +59,9 @@ function IncidentTable() {
                 {timeFormat.format(new Date(incident.timestampUtc))}
               </td>
               <td className={cellClasses}>{incident.authenticationMethod}</td>
-              <td className={cellClasses}>{incident.userName ?? '-'}</td>
+              <td className={cellClasses}>
+                <UserCell incident={incident} />
+              </td>
               <td className={cellClasses}>{incident.computerName}</td>
               <td className={cellClasses}>{incident.attemptsInWindow}</td>
               <td className={cellClasses}>

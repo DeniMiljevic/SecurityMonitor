@@ -25,6 +25,7 @@ const incidentSummarySchema = z.object({
   timestampUtc: z.string(),
   authenticationMethod: z.string(),
   userName: z.string().nullable(),
+  lockedSessionUser: z.string().nullish(),
   computerName: z.string(),
   attemptsInWindow: z.number(),
   captureSucceeded: z.boolean(),
