@@ -63,6 +63,7 @@ public sealed class IncidentReader
         new DateTimeOffset(DateTime.SpecifyKind(incident.TimestampUtc, DateTimeKind.Utc)),
         incident.AuthenticationMethod,
         incident.UserName,
+        incident.LockedSessionUser,
         incident.ComputerName,
         incident.AttemptsInWindow,
         incident.CaptureSucceeded,

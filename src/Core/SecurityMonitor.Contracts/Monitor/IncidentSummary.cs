@@ -5,6 +5,7 @@ public sealed record IncidentSummary(
     DateTimeOffset TimestampUtc,
     string AuthenticationMethod,
     string? UserName,
+    string? LockedSessionUser,
     string ComputerName,
     int AttemptsInWindow,
     bool CaptureSucceeded,
