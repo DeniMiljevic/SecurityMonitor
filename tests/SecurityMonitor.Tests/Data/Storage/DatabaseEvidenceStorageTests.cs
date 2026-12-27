@@ -44,6 +44,18 @@ public class DatabaseEvidenceStorageTests
     }
 
     [Fact]
+    public async Task SaveAsync_KeepsTheUserOfTheLockedSession()
+    {
+        using var database = FakeDatabase.Migrated();
+        var storage = CreateStorage(FakeEvidenceStorage.Working(), database);
+
+        await storage.SaveAsync(Incident with { LockedSessionUser = "milje" });
+
+        await using var db = database.CreateDbContext();
+        Assert.Equal("milje", (await db.Incidents.SingleAsync()).LockedSessionUser);
+    }
+
+    [Fact]
     public async Task SaveAsync_DatabaseFails_StillSavesTheEvidence()
     {
         using var database = FakeDatabase.WithoutTables();

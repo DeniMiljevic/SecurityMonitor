@@ -8,6 +8,7 @@ public sealed class IncidentEntity
     public DateTime TimestampUtc { get; set; }
     public required string AuthenticationMethod { get; set; }
     public string? UserName { get; set; }
+    public string? LockedSessionUser { get; set; }
     public required string ComputerName { get; set; }
     public int AttemptsInWindow { get; set; }
     public bool CaptureSucceeded { get; set; }
@@ -19,6 +20,7 @@ public sealed class IncidentEntity
         TimestampUtc = incident.TriggeringEvent.Timestamp.UtcDateTime,
         AuthenticationMethod = incident.Method.ToString(),
         UserName = incident.TriggeringEvent.UserName,
+        LockedSessionUser = incident.LockedSessionUser,
         ComputerName = incident.TriggeringEvent.ComputerName,
         AttemptsInWindow = incident.AttemptsInWindow,
         CaptureSucceeded = incident.Capture.Success,
