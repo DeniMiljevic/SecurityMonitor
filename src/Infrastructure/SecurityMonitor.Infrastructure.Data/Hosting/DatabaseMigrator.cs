@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 
 namespace SecurityMonitor.Infrastructure.Data.Hosting;
 
-public sealed class DatabaseMigrator : IHostedService
+public sealed class DatabaseMigrator : IHostedLifecycleService
 {
     private readonly IDbContextFactory<SecurityMonitorDbContext> _dbFactory;
     private readonly ILogger<DatabaseMigrator> _logger;
@@ -15,7 +15,7 @@ public sealed class DatabaseMigrator : IHostedService
         _logger = logger;
     }
 
-    public async Task StartAsync(CancellationToken ct)
+    public async Task StartingAsync(CancellationToken ct)
     {
         try
         {
@@ -29,5 +29,9 @@ public sealed class DatabaseMigrator : IHostedService
         }
     }
 
+    public Task StartAsync(CancellationToken ct) => Task.CompletedTask;
+    public Task StartedAsync(CancellationToken ct) => Task.CompletedTask;
+    public Task StoppingAsync(CancellationToken ct) => Task.CompletedTask;
     public Task StopAsync(CancellationToken ct) => Task.CompletedTask;
+    public Task StoppedAsync(CancellationToken ct) => Task.CompletedTask;
 }
