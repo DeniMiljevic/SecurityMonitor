@@ -57,7 +57,7 @@ public class IncidentReaderTests
                 AuthenticationMethod = "Pin",
                 ComputerName = "PC",
                 LockedSessionUser = "test-user",
-                EvidenceFolder = @"C:\evidence"
+                EvidenceFolder = $@"C:\evidence\{Guid.NewGuid():N}"
             });
             await db.SaveChangesAsync();
         }
@@ -134,7 +134,7 @@ public class IncidentReaderTests
                 TimestampUtc = timestamp,
                 AuthenticationMethod = "Pin",
                 ComputerName = "PC",
-                EvidenceFolder = @"C:\evidence"
+                EvidenceFolder = $@"C:\evidence\{Guid.NewGuid():N}"
             });
 
         await db.SaveChangesAsync();
@@ -150,7 +150,7 @@ public class IncidentReaderTests
             AuthenticationMethod = method,
             ComputerName = "PC",
             CaptureSucceeded = captured,
-            EvidenceFolder = @"C:\evidence"
+            EvidenceFolder = $@"C:\evidence\{Guid.NewGuid():N}"
         });
 
         await db.SaveChangesAsync();
