@@ -29,7 +29,7 @@ internal static class TestEvents
         Timestamp = BaseTime,
         Service = service,
         Terminal = ":0",
-        UserName = "deni",
+        UserName = "test-user",
         SourceNetworkAddress = null,
         ComputerName = "test-mint"
     };

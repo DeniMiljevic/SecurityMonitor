@@ -8,15 +8,15 @@ public class JournalSessionParserTests
     [Fact]
     public void TryParseSessionOpened_LoginScreen_ReturnsEvent()
     {
-        string line = Entry("pam_unix(lightdm:session): session opened for user deni(uid=1000) by (uid=0)");
+        string line = Entry("pam_unix(lightdm:session): session opened for user test-user(uid=1000) by (uid=0)");
 
         SuccessfulLoginEvent? loginEvent = JournalEntryParser.TryParseSessionOpened(line);
 
         Assert.NotNull(loginEvent);
         Assert.Equal("lightdm", loginEvent.Service);
-        Assert.Equal("deni", loginEvent.UserName);
+        Assert.Equal("test-user", loginEvent.UserName);
         Assert.Equal(1000, loginEvent.UserId);
-        Assert.Equal("deni-dualboot", loginEvent.ComputerName);
+        Assert.Equal("test-pc", loginEvent.ComputerName);
     }
 
     [Fact]
@@ -33,8 +33,8 @@ public class JournalSessionParserTests
 
     [Theory]
     [InlineData("pam_unix(lightdm-greeter:session): session opened for user lightdm(uid=113) by (uid=0)", "lightdm-greeter", "lightdm", 113)]
-    [InlineData("pam_unix(systemd-user:session): session opened for user deni(uid=1000) by deni(uid=0)", "systemd-user", "deni", 1000)]
-    [InlineData("pam_unix(sudo:session): session opened for user root(uid=0) by deni(uid=1000)", "sudo", "root", 0)]
+    [InlineData("pam_unix(systemd-user:session): session opened for user test-user(uid=1000) by test-user(uid=0)", "systemd-user", "test-user", 1000)]
+    [InlineData("pam_unix(sudo:session): session opened for user root(uid=0) by test-user(uid=1000)", "sudo", "root", 0)]
     public void TryParseSessionOpened_OtherSessions_AreParsedAsIs(string message, string service, string user, int uid)
     {
         SuccessfulLoginEvent? loginEvent = JournalEntryParser.TryParseSessionOpened(Entry(message));
@@ -46,8 +46,8 @@ public class JournalSessionParserTests
     }
 
     [Theory]
-    [InlineData("pam_unix(lightdm:auth): authentication failure; logname= uid=0 euid=0 tty=:1 ruser= rhost=  user=deni")]
-    [InlineData("pam_unix(lightdm:session): session closed for user deni")]
+    [InlineData("pam_unix(lightdm:auth): authentication failure; logname= uid=0 euid=0 tty=:1 ruser= rhost=  user=test-user")]
+    [InlineData("pam_unix(lightdm:session): session closed for user test-user")]
     [InlineData("gkr-pam: unlocked login keyring")]
     [InlineData("")]
     public void TryParseSessionOpened_OtherMessage_ReturnsNull(string message)
@@ -65,5 +65,5 @@ public class JournalSessionParserTests
     }
 
     private static string Entry(string message) =>
-        $$"""{"__REALTIME_TIMESTAMP":"1791972671576615","_HOSTNAME":"deni-dualboot","MESSAGE":"{{message}}"}""";
+        $$"""{"__REALTIME_TIMESTAMP":"1791972671576615","_HOSTNAME":"test-pc","MESSAGE":"{{message}}"}""";
 }

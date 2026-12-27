@@ -7,11 +7,11 @@ namespace SecurityMonitor.Tests.Linux.Journal;
 
 public class LinuxLoginWatcherTests
 {
-    private const string LockScreenFailure = """{"SYSLOG_IDENTIFIER":"cinnamon-screensaver-pam-helper","__REALTIME_TIMESTAMP":"1791972671576615","_HOSTNAME":"deni-mint","SYSLOG_FACILITY":"10","MESSAGE":"pam_unix(cinnamon-screensaver:auth): authentication failure; logname=deni uid=1000 euid=1000 tty=:0 ruser= rhost=  user=deni"}""";
-    private const string SessionOpened = """{"__REALTIME_TIMESTAMP":"1791972671576615","_HOSTNAME":"deni-dualboot","MESSAGE":"pam_unix(lightdm:session): session opened for user deni(uid=1000) by (uid=0)"}""";
+    private const string LockScreenFailure = """{"SYSLOG_IDENTIFIER":"cinnamon-screensaver-pam-helper","__REALTIME_TIMESTAMP":"1791972671576615","_HOSTNAME":"test-pc","SYSLOG_FACILITY":"10","MESSAGE":"pam_unix(cinnamon-screensaver:auth): authentication failure; logname=test-user uid=1000 euid=1000 tty=:0 ruser= rhost=  user=test-user"}""";
+    private const string SessionOpened = """{"__REALTIME_TIMESTAMP":"1791972671576615","_HOSTNAME":"test-pc","MESSAGE":"pam_unix(lightdm:session): session opened for user test-user(uid=1000) by (uid=0)"}""";
 
     // A time so far in the future that it cannot be stored, so the entry cannot be read.
-    private const string UnreadableFailure = """{"__REALTIME_TIMESTAMP":"500000000000000000","MESSAGE":"pam_unix(lightdm:auth): authentication failure; tty=:0 rhost= user=deni"}""";
+    private const string UnreadableFailure = """{"__REALTIME_TIMESTAMP":"500000000000000000","MESSAGE":"pam_unix(lightdm:auth): authentication failure; tty=:0 rhost= user=test-user"}""";
 
     private readonly FakeJournal _journal = new();
     private readonly FakeLogger<LinuxFailedLoginWatcher> _logger = new();
@@ -109,7 +109,7 @@ public class LinuxLoginWatcherTests
 
         _journal.Write(SessionOpened);
 
-        Assert.Equal("deni", reported?.UserName);
+        Assert.Equal("test-user", reported?.UserName);
     }
 
     [Fact]
