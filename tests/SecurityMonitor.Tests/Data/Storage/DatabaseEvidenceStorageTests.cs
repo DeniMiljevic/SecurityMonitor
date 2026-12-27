@@ -56,6 +56,19 @@ public class DatabaseEvidenceStorageTests
     }
 
     [Fact]
+    public async Task SaveAsync_FolderAlreadyHasARow_AddsNoSecondRow()
+    {
+        using var database = FakeDatabase.Migrated();
+        var storage = CreateStorage(FakeEvidenceStorage.Working(), database);
+
+        await storage.SaveAsync(Incident);
+        await storage.SaveAsync(Incident);
+
+        await using var db = database.CreateDbContext();
+        Assert.Single(await db.Incidents.ToListAsync());
+    }
+
+    [Fact]
     public async Task SaveAsync_DatabaseFails_StillSavesTheEvidence()
     {
         using var database = FakeDatabase.WithoutTables();

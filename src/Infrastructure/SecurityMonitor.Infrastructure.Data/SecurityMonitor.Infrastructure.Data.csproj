@@ -18,4 +18,8 @@
     <ProjectReference Include="..\..\Core\SecurityMonitor.Contracts\SecurityMonitor.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="SecurityMonitor.Tests" />
+  </ItemGroup>
+  
 </Project>

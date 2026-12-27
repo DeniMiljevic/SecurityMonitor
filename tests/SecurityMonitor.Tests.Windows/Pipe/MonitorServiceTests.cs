@@ -82,7 +82,7 @@ public sealed class MonitorServiceTests : IDisposable
                 TimestampUtc = timestamp,
                 AuthenticationMethod = "Pin",
                 ComputerName = "TEST-PC",
-                EvidenceFolder = @"C:\evidence"
+                EvidenceFolder = $@"C:\evidence\{Guid.NewGuid():N}"
             });
 
         await db.SaveChangesAsync();

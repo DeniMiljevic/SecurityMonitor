@@ -14,5 +14,6 @@ public sealed class SecurityMonitorDbContext : DbContext
         {
             incident.ToTable("Incidents");
             incident.HasIndex(i => i.TimestampUtc);
+            incident.HasIndex(i => i.EvidenceFolder).IsUnique();
         });
 }

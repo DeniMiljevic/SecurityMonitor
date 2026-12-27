@@ -55,6 +55,9 @@ namespace SecurityMonitor.Infrastructure.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("EvidenceFolder")
+                        .IsUnique();
+
                     b.HasIndex("TimestampUtc");
 
                     b.ToTable("Incidents", (string)null);
