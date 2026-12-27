@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using SecurityMonitor.Core.Interfaces;
 using SecurityMonitor.Infrastructure.Common.Storage;
+using SecurityMonitor.Infrastructure.Data.Import;
 using SecurityMonitor.Infrastructure.Data.Queries;
 using SecurityMonitor.Infrastructure.Data.Storage;
 
@@ -19,6 +20,7 @@ public static class DataServiceCollectionExtensions
 
         services.AddDbContextFactory<SecurityMonitorDbContext>(options => options.UseSqlite(connectionString));
         services.AddHostedService<DatabaseMigrator>();
+        services.AddSingleton<EvidenceImporter>();
         services.AddSingleton<FileEvidenceStorage>();
         services.AddSingleton<IncidentReader>();
 

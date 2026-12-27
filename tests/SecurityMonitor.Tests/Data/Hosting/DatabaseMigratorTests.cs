@@ -4,20 +4,30 @@ using Microsoft.Extensions.Logging;
 using SecurityMonitor.Infrastructure.Data.Hosting;
 using SecurityMonitor.Infrastructure.Data.Queries;
 using SecurityMonitor.Tests.Fakes;
+using SecurityMonitor.Core.Configuration;
+using SecurityMonitor.Infrastructure.Data.Import;
+using SecurityMonitor.Tests.TestData;
 using GenericHost = Microsoft.Extensions.Hosting.Host;
 
 namespace SecurityMonitor.Tests.Data.Hosting;
 
-public class DatabaseMigratorTests
+public sealed class DatabaseMigratorTests : IDisposable
 {
     private readonly FakeLogger<DatabaseMigrator> _logger = new();
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"SecurityMonitor.Tests.{Guid.NewGuid():N}");
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+            Directory.Delete(_root, recursive: true);
+    }
 
     [Fact]
     public async Task StartingAsync_EmptyDatabase_CreatesTheTables()
     {
         using var database = FakeDatabase.WithoutTables();
 
-        await new DatabaseMigrator(database, _logger).StartingAsync(CancellationToken.None);
+        await CreateMigrator(database).StartingAsync(CancellationToken.None);
 
         Assert.Equal(0, await new IncidentReader(database).CountAsync(CancellationToken.None));
         Assert.Contains(_logger.Entries, entry => entry.Level == LogLevel.Information && entry.Message == "Incident database is up to date");
@@ -28,7 +38,7 @@ public class DatabaseMigratorTests
     {
         using var database = FakeDatabase.ThatThrows();
 
-        await new DatabaseMigrator(database, _logger).StartingAsync(CancellationToken.None);
+        await CreateMigrator(database).StartingAsync(CancellationToken.None);
 
         Assert.Contains(_logger.Entries, entry => entry.Level == LogLevel.Error);
     }
@@ -39,14 +49,14 @@ public class DatabaseMigratorTests
         using var database = FakeDatabase.WithoutTables();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => new DatabaseMigrator(database, _logger).StartingAsync(new CancellationToken(canceled: true)));
+            () => CreateMigrator(database).StartingAsync(new CancellationToken(canceled: true)));
     }
 
     [Fact]
     public async Task OtherLifecycleSteps_DoNothing()
     {
         using var database = FakeDatabase.ThatThrows();
-        var migrator = new DatabaseMigrator(database, _logger);
+        var migrator = CreateMigrator(database);
 
         await migrator.StartAsync(CancellationToken.None);
         await migrator.StartedAsync(CancellationToken.None);
@@ -64,7 +74,7 @@ public class DatabaseMigratorTests
         var probe = new DatabaseProbe(database);
         HostApplicationBuilder builder = GenericHost.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Services.AddSingleton<IHostedService>(probe);
-        builder.Services.AddSingleton<IHostedService>(new DatabaseMigrator(database, _logger));
+        builder.Services.AddSingleton<IHostedService>(CreateMigrator(database));
         using IHost host = builder.Build();
 
         await host.StartAsync();
@@ -72,6 +82,20 @@ public class DatabaseMigratorTests
 
         Assert.Equal(0, probe.IncidentsSeen);
     }
+
+    [Fact]
+    public async Task StartingAsync_EvidenceWithoutARow_AddsItAfterCreatingTheTables()
+    {
+        EvidenceJson.Write(Path.Combine(_root, "2026-12-24", "19-25-36"), lockedSessionUser: null);
+        using var database = FakeDatabase.WithoutTables();
+
+        await CreateMigrator(database).StartingAsync(CancellationToken.None);
+
+        Assert.Equal(1, await new IncidentReader(database).CountAsync(CancellationToken.None));
+    }
+
+    private DatabaseMigrator CreateMigrator(FakeDatabase database) =>
+        new(database, new EvidenceImporter(database, new SecurityMonitorOptions { EvidenceDirectory = _root }, new FakeLogger<EvidenceImporter>()), _logger);
 
     private sealed class DatabaseProbe : IHostedService
     {
