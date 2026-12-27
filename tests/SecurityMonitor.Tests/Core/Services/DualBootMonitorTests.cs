@@ -13,7 +13,7 @@ public class DualBootMonitorTests
     {
         var switcher = new FakeBootSwitcher(BootSwitchResult.Rebooting());
 
-        await Monitor(switcher).HandleAsync(Login("deni", 1000));
+        await Monitor(switcher).HandleAsync(Login("test-user", 1000));
 
         Assert.Equal(1, switcher.Calls);
     }
@@ -44,8 +44,8 @@ public class DualBootMonitorTests
         var switcher = new FakeBootSwitcher(BootSwitchResult.Rebooting());
         DualBootMonitor monitor = Monitor(switcher);
 
-        await monitor.HandleAsync(Login("deni", 1000));
-        await monitor.HandleAsync(Login("deni", 1000));
+        await monitor.HandleAsync(Login("test-user", 1000));
+        await monitor.HandleAsync(Login("test-user", 1000));
 
         Assert.Equal(1, switcher.Calls);
     }
@@ -56,8 +56,8 @@ public class DualBootMonitorTests
         var switcher = new FakeBootSwitcher(BootSwitchResult.Failed("No active UEFI boot entry"));
         DualBootMonitor monitor = Monitor(switcher);
 
-        await monitor.HandleAsync(Login("deni", 1000));
-        await monitor.HandleAsync(Login("deni", 1000));
+        await monitor.HandleAsync(Login("test-user", 1000));
+        await monitor.HandleAsync(Login("test-user", 1000));
 
         Assert.Equal(2, switcher.Calls);
     }
@@ -68,14 +68,14 @@ public class DualBootMonitorTests
         var switcher = new FakeBootSwitcher(BootSwitchResult.Simulated());
         DualBootMonitor monitor = Monitor(switcher);
 
-        await monitor.HandleAsync(Login("deni", 1000));
-        await monitor.HandleAsync(Login("deni", 1000));
+        await monitor.HandleAsync(Login("test-user", 1000));
+        await monitor.HandleAsync(Login("test-user", 1000));
 
         Assert.Equal(2, switcher.Calls);
     }
 
     private static DualBootMonitor Monitor(FakeBootSwitcher switcher) =>
-        new(new DualBootPolicy(new DualBootOptions { Enabled = true, SwitchToWindowsUsers = ["deni"] }), switcher, NullLogger<DualBootMonitor>.Instance);
+        new(new DualBootPolicy(new DualBootOptions { Enabled = true, SwitchToWindowsUsers = ["test-user"] }), switcher, NullLogger<DualBootMonitor>.Instance);
 
     private static SuccessfulLoginEvent Login(string user, int uid, string service = "lightdm") => new()
     {

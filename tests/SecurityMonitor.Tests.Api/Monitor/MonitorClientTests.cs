@@ -29,7 +29,7 @@ public sealed class MonitorClientTests
     [Fact]
     public async Task GetIncidentsAsync_PassesTakeAndReturnsTheIncidents()
     {
-        var incident = new IncidentSummary(1, new DateTimeOffset(2026, 12, 17, 14, 0, 0, TimeSpan.Zero), "Pin", null, "TEST-PC", 1, true, null);
+        var incident = new IncidentSummary(1, new DateTimeOffset(2026, 12, 17, 14, 0, 0, TimeSpan.Zero), "Pin", null, "test-user", "TEST-PC", 1, true, null);
         _monitor.Incidents.Add(incident);
 
         IReadOnlyList<IncidentSummary> incidents = await ServeOnceAsync(client => client.GetIncidentsAsync(5, CancellationToken.None));

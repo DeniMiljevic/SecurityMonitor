@@ -5,7 +5,7 @@ namespace SecurityMonitor.Tests.Linux.Journal;
 
 public class JournalEntryParserTests
 {
-    private const string LockScreenFailure = """{"SYSLOG_IDENTIFIER":"cinnamon-screensaver-pam-helper","__REALTIME_TIMESTAMP":"1791972671576615","_HOSTNAME":"deni-mint","SYSLOG_FACILITY":"10","MESSAGE":"pam_unix(cinnamon-screensaver:auth): authentication failure; logname=deni uid=1000 euid=1000 tty=:0 ruser= rhost=  user=deni"}""";
+    private const string LockScreenFailure = """{"SYSLOG_IDENTIFIER":"cinnamon-screensaver-pam-helper","__REALTIME_TIMESTAMP":"1791972671576615","_HOSTNAME":"test-pc","SYSLOG_FACILITY":"10","MESSAGE":"pam_unix(cinnamon-screensaver:auth): authentication failure; logname=test-user uid=1000 euid=1000 tty=:0 ruser= rhost=  user=test-user"}""";
 
     [Fact]
     public void TryParse_LockScreenFailure_ReturnsEvent()
@@ -15,9 +15,9 @@ public class JournalEntryParserTests
         Assert.NotNull(loginEvent);
         Assert.Equal("cinnamon-screensaver", loginEvent.Service);
         Assert.Equal(":0", loginEvent.Terminal);
-        Assert.Equal("deni", loginEvent.UserName);
+        Assert.Equal("test-user", loginEvent.UserName);
         Assert.Null(loginEvent.SourceNetworkAddress);
-        Assert.Equal("deni-mint", loginEvent.ComputerName);
+        Assert.Equal("test-pc", loginEvent.ComputerName);
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class JournalEntryParserTests
     [Fact]
     public void TryParse_LoginScreenFailure_ReturnsLightdmEvent()
     {
-        string line = Entry("pam_unix(lightdm:auth): authentication failure; logname= uid=0 euid=0 tty=:1 ruser= rhost=  user=deni");
+        string line = Entry("pam_unix(lightdm:auth): authentication failure; logname= uid=0 euid=0 tty=:1 ruser= rhost=  user=test-user");
 
         LinuxFailedLoginEvent? loginEvent = JournalEntryParser.TryParse(line);
 
@@ -47,7 +47,7 @@ public class JournalEntryParserTests
     [Fact]
     public void TryParse_RemoteHost_SetsSourceNetworkAddress()
     {
-        string line = Entry("pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.1.50  user=deni");
+        string line = Entry("pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh ruser= rhost=192.168.1.50  user=test-user");
 
         LinuxFailedLoginEvent? loginEvent = JournalEntryParser.TryParse(line);
 
@@ -57,7 +57,7 @@ public class JournalEntryParserTests
     }
 
     [Theory]
-    [InlineData("pam_unix(sudo:session): session opened for user root(uid=0) by deni(uid=1000)")]
+    [InlineData("pam_unix(sudo:session): session opened for user root(uid=0) by test-user(uid=1000)")]
     [InlineData("gkr-pam: unlocked login keyring")]
     [InlineData("")]
     public void TryParse_OtherMessage_ReturnsNull(string message)
@@ -76,5 +76,5 @@ public class JournalEntryParserTests
     }
 
     private static string Entry(string message) =>
-        $$"""{"__REALTIME_TIMESTAMP":"1791972671576615","_HOSTNAME":"deni-mint","MESSAGE":"{{message}}"}""";
+        $$"""{"__REALTIME_TIMESTAMP":"1791972671576615","_HOSTNAME":"test-pc","MESSAGE":"{{message}}"}""";
 }

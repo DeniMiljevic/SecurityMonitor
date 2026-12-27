@@ -14,7 +14,7 @@ public sealed class MonitorPipeTests
     private static readonly MonitorStatus Status = new("1.2.3.4", DateTimeOffset.UnixEpoch, IncidentCount: 5);
     private static readonly IReadOnlyList<IncidentSummary> Incidents =
     [
-        new(1, new DateTimeOffset(2026, 10, 10, 20, 0, 0, TimeSpan.Zero), "Pin", "user", "PC", 3, false, "No camera found")
+        new(1, new DateTimeOffset(2026, 10, 10, 20, 0, 0, TimeSpan.Zero), "Pin", "user", "test-user", "PC", 3, false, "No camera found")
     ];
     private static readonly string CurrentUser = WindowsIdentity.GetCurrent().Name;
     private readonly string _pipeName = $"SecurityMonitor.Tests.{Guid.NewGuid():N}";

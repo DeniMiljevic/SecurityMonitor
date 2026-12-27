@@ -15,12 +15,14 @@ public sealed class IncidentEndpointTests : IDisposable
     [Fact]
     public async Task Incidents_ReturnsTheIncidents()
     {
-        _api.Monitor.Incidents.Add(new IncidentSummary(1, DateTimeOffset.UnixEpoch, "Pin", "user", "PC", 3, false, "No camera found"));
+        _api.Monitor.Incidents.Add(new IncidentSummary(1, DateTimeOffset.UnixEpoch, "Pin", "user", "test-user", "PC", 3, false, "No camera found"));
 
         HttpResponseMessage response = await _api.GetAsync("/api/incidents");
 
         response.EnsureSuccessStatusCode();
-        Assert.Contains("\"authenticationMethod\":\"Pin\"", await response.Content.ReadAsStringAsync());
+        string json = await response.Content.ReadAsStringAsync();
+        Assert.Contains("\"authenticationMethod\":\"Pin\"", json);
+        Assert.Contains("\"lockedSessionUser\":\"test-user\"", json);
     }
 
     [Fact]

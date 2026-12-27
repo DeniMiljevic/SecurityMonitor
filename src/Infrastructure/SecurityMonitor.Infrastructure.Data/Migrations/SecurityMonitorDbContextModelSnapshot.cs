@@ -17,7 +17,7 @@ namespace SecurityMonitor.Infrastructure.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
-            modelBuilder.Entity("SecurityMonitor.Infrastructure.Data.IncidentEntity", b =>
+            modelBuilder.Entity("SecurityMonitor.Infrastructure.Data.Entities.IncidentEntity", b =>
                 {
                     b.Property<long>("Id")
                         .ValueGeneratedOnAdd()
@@ -42,6 +42,9 @@ namespace SecurityMonitor.Infrastructure.Data.Migrations
 
                     b.Property<string>("EvidenceFolder")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LockedSessionUser")
                         .HasColumnType("TEXT");
 
                     b.Property<DateTime>("TimestampUtc")

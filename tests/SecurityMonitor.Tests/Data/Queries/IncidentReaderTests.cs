@@ -46,6 +46,28 @@ public class IncidentReaderTests
     }
 
     [Fact]
+    public async Task GetRecentAsync_ReturnsTheUserOfTheLockedSession()
+    {
+        using var database = FakeDatabase.Migrated();
+        await using (var db = database.CreateDbContext())
+        {
+            db.Incidents.Add(new IncidentEntity
+            {
+                TimestampUtc = Older,
+                AuthenticationMethod = "Pin",
+                ComputerName = "PC",
+                LockedSessionUser = "test-user",
+                EvidenceFolder = @"C:\evidence"
+            });
+            await db.SaveChangesAsync();
+        }
+
+        IncidentSummary incident = Assert.Single(await new IncidentReader(database).GetRecentAsync(take: 10, CancellationToken.None));
+
+        Assert.Equal("test-user", incident.LockedSessionUser);
+    }
+
+    [Fact]
     public async Task CountAsync_CountsEveryIncident()
     {
         using var database = FakeDatabase.Migrated();

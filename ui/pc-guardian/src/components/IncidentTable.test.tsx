@@ -41,6 +41,22 @@ describe('IncidentTable', () => {
     expect(await screen.findByText('-')).toBeInTheDocument()
   })
 
+  it('shows the user of the locked session when the log names nobody', async () => {
+    stubApi({ [incidentsPath]: [{ ...incident, lockedSessionUser: 'test-user' }] })
+    renderWithQueryClient(<IncidentTable />)
+
+    expect(await screen.findByText('test-user')).toBeInTheDocument()
+    expect(screen.getByText('· locked session')).toBeInTheDocument()
+  })
+
+  it('prefers the user name from the log', async () => {
+    stubApi({ [incidentsPath]: [{ ...incident, userName: 'test-user', lockedSessionUser: 'other-user' }] })
+    renderWithQueryClient(<IncidentTable />)
+
+    expect(await screen.findByText('test-user')).toBeInTheDocument()
+    expect(screen.queryByText('· locked session')).not.toBeInTheDocument()
+  })
+
   it('shows the time in the local time zone', async () => {
     stubApi({ [incidentsPath]: [incident] })
     renderWithQueryClient(<IncidentTable />)
