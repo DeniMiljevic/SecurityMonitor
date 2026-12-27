@@ -49,10 +49,10 @@ public class DatabaseEvidenceStorageTests
         using var database = FakeDatabase.Migrated();
         var storage = CreateStorage(FakeEvidenceStorage.Working(), database);
 
-        await storage.SaveAsync(Incident with { LockedSessionUser = "milje" });
+        await storage.SaveAsync(Incident with { LockedSessionUser = " test-user" });
 
         await using var db = database.CreateDbContext();
-        Assert.Equal("milje", (await db.Incidents.SingleAsync()).LockedSessionUser);
+        Assert.Equal(" test-user", (await db.Incidents.SingleAsync()).LockedSessionUser);
     }
 
     [Fact]

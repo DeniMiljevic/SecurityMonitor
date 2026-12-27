@@ -110,9 +110,9 @@ public class TelegramNotifierTests
     {
         var http = FakeHttpMessageHandler.Working();
 
-        await CreateNotifier(http).NotifyAsync(Incident(CaptureResult.Failed("No camera found")) with { LockedSessionUser = "milje" });
+        await CreateNotifier(http).NotifyAsync(Incident(CaptureResult.Failed("No camera found")) with { LockedSessionUser = " test-user" });
 
-        Assert.Contains("Locked session: milje", FormValue(Assert.Single(http.Requests).Body, "text"));
+        Assert.Contains("Locked session:  test-user", FormValue(Assert.Single(http.Requests).Body, "text"));
     }
 
     [Fact]
@@ -131,12 +131,12 @@ public class TelegramNotifierTests
         var http = FakeHttpMessageHandler.Working();
         SecurityIncident incident = Incident(CaptureResult.Failed("No camera found")) with
         {
-            TriggeringEvent = TestEvents.PinFailure() with { UserName = "milje" }
+            TriggeringEvent = TestEvents.PinFailure() with { UserName = " test-user" }
         };
 
         await CreateNotifier(http).NotifyAsync(incident);
 
-        Assert.Contains("User: milje", FormValue(Assert.Single(http.Requests).Body, "text"));
+        Assert.Contains("User:  test-user", FormValue(Assert.Single(http.Requests).Body, "text"));
     }
 
     [Fact]

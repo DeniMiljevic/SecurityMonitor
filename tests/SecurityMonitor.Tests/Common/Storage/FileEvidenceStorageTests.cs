@@ -104,11 +104,11 @@ public sealed class FileEvidenceStorageTests : IDisposable
     [Fact]
     public async Task SaveAsync_LockedSessionUser_IsSavedWithTheWindowsDetails()
     {
-        SecurityIncident incident = Incident(CaptureResult.Failed("No camera found")) with { LockedSessionUser = "milje" };
+        SecurityIncident incident = Incident(CaptureResult.Failed("No camera found")) with { LockedSessionUser = " test-user" };
 
         JsonElement windows = (await ReadEventAsync(await CreateStorage().SaveAsync(incident))).GetProperty("windows");
 
-        Assert.Equal("milje", windows.GetProperty("lockedSessionUser").GetString());
+        Assert.Equal(" test-user", windows.GetProperty("lockedSessionUser").GetString());
     }
 
     [Fact]

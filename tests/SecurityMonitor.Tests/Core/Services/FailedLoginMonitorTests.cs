@@ -242,17 +242,17 @@ public class FailedLoginMonitorTests
     [Fact]
     public async Task HandleAsync_LockedSessionOnTheScreen_NamesItsUser()
     {
-        var monitor = CreateMonitor(FakeWebcamCapture.ThatSucceeds(), lockedSession: FakeLockedSessionReader.With("milje"));
+        var monitor = CreateMonitor(FakeWebcamCapture.ThatSucceeds(), lockedSession: FakeLockedSessionReader.With(" test-user"));
 
         SecurityIncident? incident = await monitor.HandleAsync(TestEvents.PinFailure());
 
-        Assert.Equal("milje", incident?.LockedSessionUser);
+        Assert.Equal(" test-user", incident?.LockedSessionUser);
     }
 
     [Fact]
     public async Task HandleAsync_AttemptFromBeforeTheStart_DoesNotReadTheLockedSession()
     {
-        var lockedSession = FakeLockedSessionReader.With("milje");
+        var lockedSession = FakeLockedSessionReader.With(" test-user");
         var monitor = CreateMonitor(FakeWebcamCapture.ThatSucceeds(), startedAt: TestEvents.BaseTime + TimeSpan.FromMinutes(5), lockedSession: lockedSession);
 
         SecurityIncident? incident = await monitor.HandleAsync(TestEvents.PinFailure());

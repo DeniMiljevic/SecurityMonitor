@@ -10,13 +10,13 @@ public sealed class WindowsLockedSessionReaderTests
 
     [Fact]
     public void UserOf_LockedSession_IsItsUser() =>
-        Assert.Equal("milje", WindowsLockedSessionReader.UserOf(Locked, "milje"));
+        Assert.Equal(" test-user", WindowsLockedSessionReader.UserOf(Locked, " test-user"));
 
     [Theory]
     [InlineData(Unlocked)]
     [InlineData(Unknown)]
     public void UserOf_SessionThatIsNotLocked_IsNobody(int sessionFlags) =>
-        Assert.Null(WindowsLockedSessionReader.UserOf(sessionFlags, "milje"));
+        Assert.Null(WindowsLockedSessionReader.UserOf(sessionFlags, " test-user"));
 
     [Theory]
     [InlineData(null)]
